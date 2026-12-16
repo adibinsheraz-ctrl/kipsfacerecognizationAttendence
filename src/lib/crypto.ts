@@ -6,9 +6,22 @@
 
 import { createCipheriv, createDecipheriv, randomBytes, createHash } from "crypto";
 
+const DEV_EMBEDDING_FALLBACK = "kips-dev-embedding-key-change-me";
+let warnedKeyFallback = false;
+
 function getKey(): Buffer {
-  const raw = process.env.EMBEDDING_KEY || "kips-dev-embedding-key-change-me";
-  return createHash("sha256").update(raw).digest();
+  const raw = process.env.EMBEDDING_KEY;
+  if (
+    process.env.NODE_ENV === "production" &&
+    (!raw || raw === DEV_EMBEDDING_FALLBACK) &&
+    !warnedKeyFallback
+  ) {
+    warnedKeyFallback = true;
+    console.error(
+      "[SECURITY WARNING] EMBEDDING_KEY is missing or using a development default in production!"
+    );
+  }
+  return createHash("sha256").update(raw || DEV_EMBEDDING_FALLBACK).digest();
 }
 
 /** Encrypt face embeddings JSON at rest (AES-256-GCM). */

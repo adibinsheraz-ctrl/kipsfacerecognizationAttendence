@@ -51,20 +51,20 @@ model Class {
 }
 
 model Person {
-  id           String       @id @default(cuid())
-  name         String
-  rollNumber   String       @unique
-  department   String       @default("") // cached / fallback department name
-  className    String       @default("") // cached / fallback class name
-  classId      String?
-  class        Class?       @relation(fields: [classId], references: [id], onDelete: SetNull)
-  role         String       @default("student") // student | staff
-  thumbnail    String?      // low-quality reference photo (display only)
-  embeddings   String       // AES-GCM encrypted JSON array of Float32Array descriptors
-  active       Boolean      @default(true)
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-  attendances  Attendance[]
+  id          String       @id @default(cuid())
+  name        String
+  rollNumber  String       @unique
+  department  String       @default("")
+  className   String       @default("")
+  classId     String?
+  class       Class?       @relation(fields: [classId], references: [id], onDelete: SetNull)
+  role        String       @default("student") // student | staff
+  thumbnail   String?
+  embeddings  String       // AES-GCM encrypted JSON array of Float32Array descriptors
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  attendances Attendance[]
 
   @@index([classId])
 }
@@ -96,12 +96,16 @@ model RecognitionAttempt {
 }
 
 model Settings {
-  id             String @id @default("default")
-  collegeName    String @default("Kips College G-9")
-  matchThreshold Float  @default(0.5)
-  cameraFacing   String @default("user")
-  requireLiveness Boolean @default(true)
-  darkModeDefault Boolean @default(false)
+  id               String  @id @default("default")
+  collegeName      String  @default("Kips College G-9")
+  matchThreshold   Float   @default(0.55)
+  cameraFacing     String  @default("user")
+  requireLiveness  Boolean @default(true)
+  darkModeDefault  Boolean @default(false)
+  enableLateCutoff Boolean @default(true)
+  lateCutoffTime   String  @default("08:30")
+  timezone         String  @default("Asia/Karachi")
+  kioskPinHash     String?
 }
 
 model SecurityLog {
@@ -115,4 +119,3 @@ model SecurityLog {
   @@index([createdAt])
   @@index([ip])
 }
-

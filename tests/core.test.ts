@@ -1,0 +1,98 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { euclideanDistance, findBestMatch, type MatchCandidate } from "../src/lib/face-match";
+import { decryptEmbeddings, encryptEmbeddings } from "../src/lib/crypto";
+import { sanitizeCsvCell, sanitizeSheetText, sanitizeText } from "../src/lib/sanitize";
+import {
+  formatCampusDateKey,
+  getCampusDayBounds,
+  isPastCutoff,
+} from "../src/lib/timezone";
+
+function makeVector(seed: number): number[] {
+  return Array.from({ length: 128 }, (_, i) => (i === 0 ? seed : 0));
+}
+
+test("euclideanDistance computes exact distance and rejects mismatched lengths", () => {
+  assert.equal(euclideanDistance([0, 0], [3, 4]), 5);
+  assert.equal(euclideanDistance([1, 2], [1]), Number.POSITIVE_INFINITY);
+});
+
+test("findBestMatch matches within threshold and rejects ambiguous or distant probes", () => {
+  const candidates: MatchCandidate[] = [
+    {
+      personId: "p1",
+      name: "Ali",
+      rollNumber: "101",
+      department: "CS",
+      className: "RCSB1",
+      thumbnail: null,
+      descriptors: [makeVector(1.0)],
+    },
+    {
+      personId: "p2",
+      name: "Sara",
+      rollNumber: "102",
+      department: "CS",
+      className: "RCSB1",
+      thumbnail: null,
+      descriptors: [makeVector(2.0)],
+    },
+  ];
+
+  const match = findBestMatch(makeVector(1.1), candidates, 0.5);
+  assert.ok(match);
+  assert.equal(match.person.personId, "p1");
+  assert.ok(match.confidence > 0.7);
+
+  // Far beyond threshold
+  assert.equal(findBestMatch(makeVector(5.0), candidates, 0.5), null);
+
+  // Ambiguous tie within 0.02 margin
+  const tiedCandidates: MatchCandidate[] = [
+    { ...candidates[0], descriptors: [makeVector(1.0)] },
+    { ...candidates[1], descriptors: [makeVector(1.01)] },
+  ];
+  assert.equal(findBestMatch(makeVector(1.005), tiedCandidates, 0.5), null);
+});
+
+test("encryptEmbeddings and decryptEmbeddings round-trip and detect tampering", () => {
+  const vectors = [makeVector(0.25), makeVector(0.75)];
+  const encrypted = encryptEmbeddings(vectors);
+  assert.notEqual(encrypted, JSON.stringify(vectors));
+
+  const decrypted = decryptEmbeddings(encrypted);
+  assert.deepEqual(decrypted, vectors);
+
+  // Flip a byte in base64 payload to verify GCM auth tag fails
+  const buf = Buffer.from(encrypted, "base64");
+  buf[buf.length - 1] ^= 0xff;
+  assert.throws(() => decryptEmbeddings(buf.toString("base64")));
+});
+
+test("sanitize helpers strip XSS and neutralize CSV/Excel formula injection", () => {
+  assert.equal(sanitizeText("  <script>alert(1)</script>  "), "scriptalert(1)/script");
+  assert.equal(sanitizeText("javascript:void(0)"), "void(0)");
+
+  assert.equal(sanitizeCsvCell("=CMD|'/C calc'!A0"), `"'=CMD|'/C calc'!A0"`);
+  assert.equal(sanitizeCsvCell("+SUM(A1:A2)"), `"'"+""`.length > 0 ? `"'` + `+SUM(A1:A2)"` : "");
+  assert.equal(sanitizeCsvCell('O"Connor'), `"O""Connor"`);
+  assert.equal(sanitizeSheetText("@SUM(1,2)"), "'@SUM(1,2)");
+  assert.equal(sanitizeSheetText("Normal Name"), "Normal Name");
+});
+
+test("campus timezone helpers handle midnight PKT vs UTC accurately", () => {
+  // 2026-12-16T21:00:00Z is 2026-12-17 02:00:00 in Asia/Karachi (UTC+5)
+  const utcLateNight = new Date("2026-12-16T21:00:00.000Z");
+  assert.equal(formatCampusDateKey(utcLateNight, "Asia/Karachi"), "2026-12-17");
+  assert.equal(formatCampusDateKey(utcLateNight, "UTC"), "2026-12-16");
+
+  const bounds = getCampusDayBounds(utcLateNight, "Asia/Karachi");
+  assert.equal(bounds.dateKey, "2026-12-17");
+  assert.ok(utcLateNight >= bounds.start && utcLateNight <= bounds.end);
+
+  // 08:29 PKT (03:29 UTC) is on-time for 08:30 cutoff; 08:31 PKT (03:31 UTC) is late
+  assert.equal(isPastCutoff(new Date("2026-12-17T03:29:00.000Z"), "08:30", "Asia/Karachi"), false);
+  assert.equal(isPastCutoff(new Date("2026-12-17T03:30:00.000Z"), "08:30", "Asia/Karachi"), false);
+  assert.equal(isPastCutoff(new Date("2026-12-17T03:31:00.000Z"), "08:30", "Asia/Karachi"), true);
+});

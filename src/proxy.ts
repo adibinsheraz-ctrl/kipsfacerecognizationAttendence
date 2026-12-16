@@ -39,14 +39,17 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // 3. Admin Authentication Check
+  // 3. Session Check
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = token ? await verifySessionToken(token) : null;
 
-  // If already logged in and visiting /admin/login -> redirect to /admin
+  // If already logged in as full admin and visiting /admin/login -> redirect to /admin
   if (pathname === "/admin/login") {
-    if (session) {
+    if (session && session.scope === "admin") {
       return NextResponse.redirect(new URL("/admin", request.url));
+    }
+    if (session && session.scope === "kiosk") {
+      return NextResponse.redirect(new URL("/kiosk?unlock=1", request.url));
     }
     return NextResponse.next();
   }
@@ -57,33 +60,54 @@ export async function proxy(request: NextRequest) {
       const loginUrl = new URL("/admin/login", request.url);
       const res = NextResponse.redirect(loginUrl);
       if (token) {
-        // Clear invalid/expired cookie
         res.cookies.set(SESSION_COOKIE_NAME, "", { maxAge: 0, path: "/" });
       }
       return res;
     }
+    if (session.scope === "kiosk") {
+      return NextResponse.redirect(new URL("/kiosk?unlock=1", request.url));
+    }
   }
 
-  // Kiosk page protection: /kiosk requires authenticated session
+  // Kiosk page protection: /kiosk requires authenticated admin or kiosk session
   if (pathname === "/kiosk" || pathname.startsWith("/kiosk/")) {
     if (!session) {
       return NextResponse.redirect(new URL("/admin/login", request.url));
     }
   }
 
-  // Admin API routes protection: return 401 JSON immediately
+  // Kiosk-allowed APIs (available to both "kiosk" and "admin" scopes)
+  const isKioskApi =
+    pathname.startsWith("/api/attendance/mark") ||
+    (pathname === "/api/settings" && request.method === "GET");
+
+  if (isKioskApi) {
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    return NextResponse.next();
+  }
+
+  // Admin-only API routes
   const isAdminApi =
     pathname.startsWith("/api/academics") ||
     pathname.startsWith("/api/people") ||
     pathname.startsWith("/api/settings") ||
     pathname.startsWith("/api/stats") ||
     pathname.startsWith("/api/security") ||
-    pathname === "/api/attendance" ||
-    pathname.startsWith("/api/attendance/export") ||
-    pathname.startsWith("/api/attendance/mark");
+    pathname.startsWith("/api/attendance") ||
+    pathname === "/api/auth/change-password";
 
-  if (isAdminApi && !session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (isAdminApi) {
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (session.scope !== "admin") {
+      return NextResponse.json(
+        { error: "Forbidden: Kiosk mode is locked. Unlock admin access first." },
+        { status: 403 }
+      );
+    }
   }
 
   return NextResponse.next();
@@ -107,5 +131,6 @@ export const config = {
     "/api/attendance",
     "/api/attendance/:path*",
     "/api/security/:path*",
+    "/api/auth/change-password",
   ],
 };

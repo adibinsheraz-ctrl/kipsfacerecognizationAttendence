@@ -1,31 +1,55 @@
-import type { Metadata } from "next";
-import { Sora, Figtree } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Fraunces, Hanken_Grotesk } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import FirebaseAnalyticsProvider from "@/components/FirebaseAnalyticsProvider";
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-VDGGQCSFQ0";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
-const sora = Sora({
-  variable: "--font-sora",
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["500", "600"],
+  display: "swap",
 });
 
-const figtree = Figtree({
-  variable: "--font-figtree",
+const hanken = Hanken_Grotesk({
+  variable: "--font-hanken",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
+  display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#f5f7f9",
+};
+
 export const metadata: Metadata = {
-  title: "Kips College G-9 Face Attendance",
+  metadataBase: new URL(APP_URL),
+  applicationName: "Kips College G-9 Attendance",
+  title: {
+    default: "Kips College G-9 — Attendance System",
+    template: "%s | Kips College G-9",
+  },
   description:
-    "Premium face recognition attendance system for Kips College G-9. Secure, fast, and built for real campus use.",
+    "Face recognition attendance kiosk and academic roster portal for Kips College G-9.",
+  openGraph: {
+    type: "website",
+    title: "Kips College G-9 — Attendance System",
+    description:
+      "Face recognition attendance kiosk and academic roster portal for Kips College G-9.",
+    siteName: "Kips College G-9 Attendance",
+  },
+  twitter: {
+    card: "summary",
+    title: "Kips College G-9 — Attendance System",
+    description: "Face recognition attendance system for Kips College G-9.",
+  },
   icons: {
-    icon: [
-      { url: "/kips-favicon.png", type: "image/png" },
-    ],
+    icon: [{ url: "/kips-favicon.png", type: "image/png" }],
     shortcut: "/kips-favicon.png",
     apple: "/kips-favicon.png",
   },
@@ -37,9 +61,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${sora.variable} ${figtree.variable} h-full`}>
-      <head>
-        {/* Google Analytics — gtag.js */}
+    <html lang="en" className={`${fraunces.variable} ${hanken.variable} h-full`}>
+      <body className="min-h-full antialiased">
         <Script
           src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
           strategy="afterInteractive"
@@ -54,11 +77,7 @@ export default function RootLayout({
             });
           `}
         </Script>
-      </head>
-      <body className="min-h-full antialiased">
-        <FirebaseAnalyticsProvider>
-          {children}
-        </FirebaseAnalyticsProvider>
+        <FirebaseAnalyticsProvider>{children}</FirebaseAnalyticsProvider>
       </body>
     </html>
   );

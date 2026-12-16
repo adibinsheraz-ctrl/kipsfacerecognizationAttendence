@@ -1,47 +1,74 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f3f2ef;
+  /* Cool Light Institutional Palette — Kips College G-9 */
+  --bg: #f5f7f9;
   --surface: #ffffff;
-  --surface-muted: #ebeae6;
-  --ink: #15201e;
-  --muted: #5f6d68;
-  --border: #e2e0da;
-  --accent: #0c6e6e;
-  --accent-hover: #0a5c5c;
-  --accent-soft: #e4f2f1;
-  --accent-bright: #2bb8b0;
-  --success: #1f7a54;
-  --danger: #b83a3a;
-  --warning: #a16207;
-  --shadow-sm: 0 1px 2px rgba(21, 32, 30, 0.04), 0 4px 12px rgba(21, 32, 30, 0.04);
-  --shadow-lg: 0 12px 40px rgba(21, 32, 30, 0.14);
-  --font-display: var(--font-sora);
-  --font-body: var(--font-figtree);
-}
+  --surface-muted: #eef2f6;
+  --surface-hover: #f0f3f7;
+  --border: #e1e6eb;
+  --border-strong: #cbd4de;
 
-.dark {
-  --bg: #101614;
-  --surface: #18201e;
-  --surface-muted: #222b28;
-  --ink: #eef2f0;
-  --muted: #9aa8a3;
-  --border: #2a3431;
-  --accent: #2bb8b0;
-  --accent-hover: #3ec9c1;
-  --accent-soft: #163532;
-  --accent-bright: #5fd9d2;
-  --success: #3dba7e;
-  --danger: #e06565;
-  --warning: #e0a84a;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
-  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.35);
+  /* Typography Ink */
+  --ink: #0f1b2d;
+  --muted: #5b6776;
+
+  /* College Crest Brand & Seal */
+  --brand: #1b2a4a;
+  --brand-hover: #131f38;
+  --brand-soft: #eaf0f6;
+  --brass: #b08d3c;
+
+  /* Semantic Aliases */
+  --accent: var(--brand);
+  --accent-hover: var(--brand-hover);
+  --accent-ink: var(--brand);
+  --accent-soft: var(--brand-soft);
+
+  /* Attendance Status Colors (strictly for attendance state) */
+  --present: #2f7d5b;
+  --present-soft: #ebf5f0;
+  --late: #b7791f;
+  --late-soft: #fdf5e7;
+  --absent: #b23a3a;
+  --absent-soft: #fbecec;
+
+  --success: var(--present);
+  --success-soft: var(--present-soft);
+  --warning: var(--late);
+  --warning-soft: var(--late-soft);
+  --danger: var(--absent);
+  --danger-soft: var(--absent-soft);
+
+  /* Focused Kiosk Surround */
+  --kiosk-bg: #0b1424;
+
+  /* Consistent Radii */
+  --radius-control: 8px;
+  --radius-container: 12px;
+
+  /* Type Scale (13 / 15 / 18 / 24 / 36 px) */
+  --text-xs: 13px;
+  --text-sm: 15px;
+  --text-md: 18px;
+  --text-lg: 24px;
+  --text-xl: 36px;
+
+  /* Restrained Elevation */
+  --shadow-xs: 0 1px 2px rgba(15, 27, 45, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 27, 45, 0.06);
+  --shadow-lg: 0 12px 32px rgba(15, 27, 45, 0.14);
+
+  /* Typography Families */
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-body: var(--font-hanken), system-ui, -apple-system, sans-serif;
 }
 
 @theme inline {
   --color-background: var(--bg);
   --color-foreground: var(--ink);
   --font-sans: var(--font-body);
+  --font-display: var(--font-display);
 }
 
 * {
@@ -56,29 +83,40 @@ body {
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-body), system-ui, sans-serif;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
+  color: var(--ink);
 }
 
-@keyframes scan {
-  0% {
-    top: 8%;
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    top: 90%;
-    opacity: 0;
-  }
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle institutional scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
 }
 
 @keyframes fade-in {
@@ -90,21 +128,10 @@ body {
   }
 }
 
-@keyframes pop {
-  0% {
-    transform: scale(0.7);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes rise {
+@keyframes result-enter {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -112,37 +139,39 @@ body {
   }
 }
 
-.scan-line {
-  animation: scan 2.2s ease-in-out infinite;
-}
-
 .animate-fade-in {
-  animation: fade-in 0.25s ease-out;
+  animation: fade-in 180ms ease-out;
 }
 
-.animate-pop {
-  animation: pop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.animate-rise {
-  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.landing-grid {
-  background-image:
-    radial-gradient(ellipse 80% 60% at 70% 20%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 10% 80%, color-mix(in srgb, var(--accent-bright) 12%, transparent), transparent 55%),
-    linear-gradient(var(--border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border) 1px, transparent 1px);
-  background-size: auto, auto, 48px 48px, 48px 48px;
-  background-position: center, center, center, center;
+.animate-result {
+  animation: result-enter 180ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scan-line,
   .animate-fade-in,
-  .animate-pop,
-  .animate-rise {
+  .animate-result {
     animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  nav,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f1b2d !important;
+  }
+  main {
+    padding: 0 !important;
   }
 }

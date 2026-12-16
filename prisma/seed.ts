@@ -2,26 +2,27 @@ import { prisma } from "../src/lib/db";
 import { hashPassword } from "../src/lib/auth";
 
 async function main() {
-  const email = "kips@7777";
-  const passwordHash = await hashPassword("kips@8888");
+  const email = (process.env.ADMIN_EMAIL || "kips@7777").trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || "kips@8888";
+  const adminName = process.env.ADMIN_NAME || "Kips Admin";
+  const passwordHash = await hashPassword(password);
 
-  // Clean up any old admin email entries
-  await prisma.admin.deleteMany({
-    where: { email: { not: email } },
-  });
+  if (process.env.RESET_ADMINS === "true") {
+    await prisma.admin.deleteMany({
+      where: { email: { not: email } },
+    });
+  }
 
   await prisma.admin.upsert({
     where: { email },
     create: {
       email,
-      name: "Kips Admin",
+      name: adminName,
       passwordHash,
     },
-    update: {
-      passwordHash,
-    },
+    update: process.env.ADMIN_PASSWORD ? { passwordHash, name: adminName } : {},
   });
-  console.log("Admin security credentials seeded.");
+  console.log("Admin credentials verified/seeded for:", email);
 
   await prisma.settings.upsert({
     where: { id: "default" },
@@ -30,46 +31,31 @@ async function main() {
       collegeName: "Kips College G-9",
       matchThreshold: 0.55,
       requireLiveness: true,
+      enableLateCutoff: true,
+      lateCutoffTime: "08:30",
+      timezone: "Asia/Karachi",
     },
     update: {},
   });
 
-  // Seed academic hierarchy: Department -> Course -> Class
   const departmentsData = [
     {
       name: "Computer Science",
       courses: [
-        {
-          name: "ICS",
-          classes: ["RCSB1", "RCSB2", "RCSB3"],
-        },
-        {
-          name: "BS-CS",
-          classes: ["BSCS-1", "BSCS-2"],
-        },
+        { name: "ICS", classes: ["RCSB1", "RCSB2", "RCSB3"] },
+        { name: "BS-CS", classes: ["BSCS-1", "BSCS-2"] },
       ],
     },
     {
       name: "Science",
       courses: [
-        {
-          name: "FSc Pre-Medical",
-          classes: ["FSC-M1", "FSC-M2"],
-        },
-        {
-          name: "FSc Pre-Engineering",
-          classes: ["FSC-E1", "FSC-E2"],
-        },
+        { name: "FSc Pre-Medical", classes: ["FSC-M1", "FSC-M2"] },
+        { name: "FSc Pre-Engineering", classes: ["FSC-E1", "FSC-E2"] },
       ],
     },
     {
       name: "Commerce",
-      courses: [
-        {
-          name: "I.Com",
-          classes: ["ICOM-1", "ICOM-2"],
-        },
-      ],
+      courses: [{ name: "I.Com", classes: ["ICOM-1", "ICOM-2"] }],
     },
   ];
 
@@ -110,7 +96,6 @@ async function main() {
           update: {},
         });
 
-        // Link any existing person who had this className or department
         await prisma.person.updateMany({
           where: {
             className: cls.name,
@@ -126,7 +111,6 @@ async function main() {
   }
 
   console.log("Academic structure seeded (Department -> Course -> Class).");
-  console.log("Seed complete");
 }
 
 main()

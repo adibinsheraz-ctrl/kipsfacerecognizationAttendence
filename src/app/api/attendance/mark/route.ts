@@ -1,20 +1,29 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { startOfDay, endOfDay } from "date-fns";
 import { prisma } from "@/lib/db";
 import { getMatchCandidates } from "@/lib/embedding-cache";
 import { checkRateLimit, findBestMatch } from "@/lib/face-match";
-import { requireAdmin } from "@/lib/auth";
+import { requireKioskOrAdmin } from "@/lib/auth";
+import {
+  DEFAULT_CAMPUS_TIMEZONE,
+  getCampusDayBounds,
+  isPastCutoff,
+} from "@/lib/timezone";
 
 const schema = z.object({
   descriptor: z.array(z.number().finite()).length(128),
   livenessPassed: z.boolean(),
+  confirm: z.boolean().optional().default(true),
+  expectedPersonId: z.string().min(1).optional(),
 });
 
 export async function POST(req: Request) {
-  const admin = await requireAdmin();
-  if (!admin) {
-    return NextResponse.json({ error: "Unauthorized: Admin or kiosk session required" }, { status: 401 });
+  const session = await requireKioskOrAdmin();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Unauthorized: Admin or kiosk session required" },
+      { status: 401 }
+    );
   }
 
   const started = Date.now();
@@ -37,9 +46,11 @@ export async function POST(req: Request) {
   try {
     const body = schema.parse(await req.json());
     const settings = await prisma.settings.findUnique({ where: { id: "default" } });
-    // Slightly looser than 0.5 improves true positives under classroom lighting
     const threshold = settings?.matchThreshold ?? 0.55;
     const requireLiveness = settings?.requireLiveness ?? true;
+    const timezone = settings?.timezone || DEFAULT_CAMPUS_TIMEZONE;
+    const enableLateCutoff = settings?.enableLateCutoff ?? true;
+    const lateCutoffTime = settings?.lateCutoffTime || "08:30";
 
     if (requireLiveness && !body.livenessPassed) {
       await prisma.recognitionAttempt.create({
@@ -73,16 +84,28 @@ export async function POST(req: Request) {
       return NextResponse.json({
         matched: false,
         reason: "no_match",
-        message: "Face not recognized. Face the camera, then blink once.",
+        message: "Face not recognized. Try again or ask your teacher.",
         ms: Date.now() - started,
       });
     }
 
+    if (body.expectedPersonId && match.person.personId !== body.expectedPersonId) {
+      return NextResponse.json(
+        {
+          matched: false,
+          reason: "mismatch",
+          message: "Profile mismatch. Please scan your face again.",
+        },
+        { status: 409 }
+      );
+    }
+
     const now = new Date();
+    const dayBounds = getCampusDayBounds(now, timezone);
     const already = await prisma.attendance.findFirst({
       where: {
         personId: match.person.personId,
-        markedAt: { gte: startOfDay(now), lte: endOfDay(now) },
+        markedAt: { gte: dayBounds.start, lte: dayBounds.end },
       },
     });
 
@@ -98,10 +121,28 @@ export async function POST(req: Request) {
       return NextResponse.json({
         matched: true,
         alreadyMarked: true,
+        pendingConfirmation: false,
+        status: already.status,
         attendance: already,
         person: match.person,
         confidence: match.confidence,
-        message: `Already Scanned: ${match.person.name} has already scanned attendance today.`,
+        message: `Already marked today: ${match.person.name}`,
+        ms: Date.now() - started,
+      });
+    }
+
+    const nextStatus =
+      enableLateCutoff && isPastCutoff(now, lateCutoffTime, timezone) ? "late" : "present";
+
+    if (!body.confirm) {
+      return NextResponse.json({
+        matched: true,
+        alreadyMarked: false,
+        pendingConfirmation: true,
+        status: nextStatus,
+        person: match.person,
+        confidence: match.confidence,
+        message: "Confirm your identity to record attendance.",
         ms: Date.now() - started,
       });
     }
@@ -109,6 +150,7 @@ export async function POST(req: Request) {
     const attendance = await prisma.attendance.create({
       data: {
         personId: match.person.personId,
+        status: nextStatus,
         confidence: match.confidence,
         livenessPassed: body.livenessPassed,
         method: "face",
@@ -118,7 +160,7 @@ export async function POST(req: Request) {
     await prisma.recognitionAttempt.create({
       data: {
         success: true,
-        reason: "marked",
+        reason: nextStatus === "late" ? "marked_late" : "marked",
         distance: match.distance,
         ipHint: ip,
       },
@@ -127,10 +169,15 @@ export async function POST(req: Request) {
     return NextResponse.json({
       matched: true,
       alreadyMarked: false,
+      pendingConfirmation: false,
+      status: nextStatus,
       attendance,
       person: match.person,
       confidence: match.confidence,
-      message: `Welcome, ${match.person.name}. You're marked present.`,
+      message:
+        nextStatus === "late"
+          ? `Marked late: ${match.person.name}`
+          : `Marked present: ${match.person.name}`,
       ms: Date.now() - started,
     });
   } catch (e) {

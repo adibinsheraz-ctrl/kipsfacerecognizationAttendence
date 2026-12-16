@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
 import * as XLSX from "xlsx";
-import { format, subDays, startOfDay, endOfDay } from "date-fns";
+import { format, subDays } from "date-fns";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { sanitizeCsvCell, sanitizeSheetText } from "@/lib/sanitize";
+import {
+  DEFAULT_CAMPUS_TIMEZONE,
+  formatCampusDateKey,
+  getCampusDayBounds,
+} from "@/lib/timezone";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -44,20 +50,22 @@ export async function GET(req: Request, ctx: Ctx) {
   }
 
   const collegeName = settings?.collegeName || "KIPS College G-9, Islamabad";
+  const timezone = settings?.timezone || DEFAULT_CAMPUS_TIMEZONE;
   const studentIds = cls.people.map((p) => p.id);
 
   let dateFilter: { gte?: Date; lte?: Date } | undefined = undefined;
   let timeframeLabel = "All Recorded Sessions";
   const now = new Date();
+  const todayBounds = getCampusDayBounds(now, timezone);
 
   if (timeframe === "weekly") {
-    dateFilter = { gte: startOfDay(subDays(now, 6)), lte: endOfDay(now) };
+    dateFilter = { gte: getCampusDayBounds(subDays(now, 6), timezone).start, lte: todayBounds.end };
     timeframeLabel = `Last 7 Days (${format(subDays(now, 6), "dd MMM yyyy")} - ${format(now, "dd MMM yyyy")})`;
   } else if (timeframe === "monthly") {
-    dateFilter = { gte: startOfDay(subDays(now, 29)), lte: endOfDay(now) };
+    dateFilter = { gte: getCampusDayBounds(subDays(now, 29), timezone).start, lte: todayBounds.end };
     timeframeLabel = `Last 30 Days (${format(subDays(now, 29), "dd MMM yyyy")} - ${format(now, "dd MMM yyyy")})`;
   } else if (timeframe === "yearly") {
-    dateFilter = { gte: startOfDay(subDays(now, 364)), lte: endOfDay(now) };
+    dateFilter = { gte: getCampusDayBounds(subDays(now, 364), timezone).start, lte: todayBounds.end };
     timeframeLabel = `Academic Year (${format(subDays(now, 364), "dd MMM yyyy")} - ${format(now, "dd MMM yyyy")})`;
   }
 
@@ -72,16 +80,20 @@ export async function GET(req: Request, ctx: Ctx) {
     orderBy: { markedAt: "desc" },
   });
 
-  // Calculate distinct session dates
+  // Calculate distinct session dates in campus timezone
   const sessionDates = new Set<string>();
-  logs.forEach((l) => sessionDates.add(format(new Date(l.markedAt), "yyyy-MM-dd")));
+  logs.forEach((l) => sessionDates.add(formatCampusDateKey(new Date(l.markedAt), timezone)));
   const totalSessions = sessionDates.size;
 
-  // Calculate per-student attended session counts
+  // Calculate per-student attended session counts (present + late)
   const studentAttendedDays = new Map<string, Set<string>>();
   studentIds.forEach((sid) => studentAttendedDays.set(sid, new Set()));
   logs.forEach((l) => {
-    studentAttendedDays.get(l.personId)?.add(format(new Date(l.markedAt), "yyyy-MM-dd"));
+    if (l.status === "present" || l.status === "late") {
+      studentAttendedDays
+        .get(l.personId)
+        ?.add(formatCampusDateKey(new Date(l.markedAt), timezone));
+    }
   });
 
   // Calculate class average attendance rate
@@ -147,8 +159,8 @@ export async function GET(req: Request, ctx: Ctx) {
     studentStats.forEach((s) => {
       summaryAoa.push([
         s.srNo,
-        s.rollNumber,
-        s.name,
+        sanitizeSheetText(s.rollNumber),
+        sanitizeSheetText(s.name),
         s.role,
         s.attended,
         s.totalSessions,
@@ -203,12 +215,12 @@ export async function GET(req: Request, ctx: Ctx) {
           idx + 1,
           format(markedDate, "yyyy-MM-dd"),
           format(markedDate, "hh:mm:ss a"),
-          l.person.rollNumber,
-          l.person.name,
+          sanitizeSheetText(l.person.rollNumber),
+          sanitizeSheetText(l.person.name),
           (l.status || "present").toUpperCase(),
           l.method === "face" ? "Face Recognition Kiosk" : "Manual Verification",
           l.confidence != null ? `${Math.round(l.confidence * 100)}%` : "N/A",
-          l.note || "-",
+          sanitizeSheetText(l.note) || "-",
         ]);
       });
     }
@@ -259,7 +271,16 @@ export async function GET(req: Request, ctx: Ctx) {
 
   studentStats.forEach((s) => {
     csvLines.push(
-      `"${s.srNo}","${s.rollNumber}","${s.name.replace(/"/g, '""')}","${s.role}","${s.attended}","${s.totalSessions}","${s.rateStr}","${s.standing}"`
+      [
+        sanitizeCsvCell(s.srNo),
+        sanitizeCsvCell(s.rollNumber),
+        sanitizeCsvCell(s.name),
+        sanitizeCsvCell(s.role),
+        sanitizeCsvCell(s.attended),
+        sanitizeCsvCell(s.totalSessions),
+        sanitizeCsvCell(s.rateStr),
+        sanitizeCsvCell(s.standing),
+      ].join(",")
     );
   });
 
@@ -273,7 +294,17 @@ export async function GET(req: Request, ctx: Ctx) {
       const conf = l.confidence != null ? `${Math.round(l.confidence * 100)}%` : "N/A";
       const method = l.method === "face" ? "Face Recognition Kiosk" : "Manual";
       csvLines.push(
-        `"${idx + 1}","${format(markedDate, "yyyy-MM-dd")}","${format(markedDate, "hh:mm:ss a")}","${l.person.rollNumber}","${l.person.name.replace(/"/g, '""')}","${(l.status || "present").toUpperCase()}","${method}","${conf}","${(l.note || "").replace(/"/g, '""')}"`
+        [
+          sanitizeCsvCell(idx + 1),
+          sanitizeCsvCell(format(markedDate, "yyyy-MM-dd")),
+          sanitizeCsvCell(format(markedDate, "hh:mm:ss a")),
+          sanitizeCsvCell(l.person.rollNumber),
+          sanitizeCsvCell(l.person.name),
+          sanitizeCsvCell((l.status || "present").toUpperCase()),
+          sanitizeCsvCell(method),
+          sanitizeCsvCell(conf),
+          sanitizeCsvCell(l.note || ""),
+        ].join(",")
       );
     });
   }

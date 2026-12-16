@@ -3,7 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { encryptEmbeddings } from "@/lib/crypto";
-import { invalidateEmbeddingCache } from "@/lib/embedding-cache";
+import { getMatchCandidates, invalidateEmbeddingCache } from "@/lib/embedding-cache";
+import { findBestMatch } from "@/lib/face-match";
 
 import { sanitizeText, thumbnailSchema, descriptorsArraySchema } from "@/lib/sanitize";
 
@@ -71,6 +72,23 @@ export async function PATCH(req: Request, ctx: Ctx) {
 
   try {
     const body = updateSchema.parse(await req.json());
+
+    if (body.descriptors) {
+      const candidates = (await getMatchCandidates()).filter((c) => c.personId !== id);
+      if (candidates.length > 0) {
+        for (const desc of body.descriptors) {
+          const dup = findBestMatch(desc, candidates, 0.44);
+          if (dup) {
+            return NextResponse.json(
+              {
+                error: `Face matches another enrolled profile: ${dup.person.name} (${dup.person.rollNumber}).`,
+              },
+              { status: 409 }
+            );
+          }
+        }
+      }
+    }
 
     let resolvedClassName = body.className;
     let resolvedDepartment = body.department;

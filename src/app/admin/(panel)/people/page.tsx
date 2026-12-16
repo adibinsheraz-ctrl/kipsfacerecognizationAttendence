@@ -2,8 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { Trash2, Search, X, Loader2, ArrowRightLeft, UserCheck } from "lucide-react";
-import { Button, Card, EmptyState, Skeleton } from "@/components/ui/primitives";
+import { Trash2, Search, X, ArrowRightLeft, UserPlus } from "lucide-react";
+import { Button, Card, EmptyState, Select, Skeleton } from "@/components/ui/primitives";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { TransferClassModal } from "@/components/ui/TransferClassModal";
 
@@ -14,21 +14,11 @@ type Person = {
   department: string;
   className: string;
   classId?: string | null;
-  class?: {
-    id: string;
-    name: string;
-    course?: {
-      id: string;
-      name: string;
-      department?: { id: string; name: string };
-    };
-  } | null;
   role: string;
   thumbnail: string | null;
   active: boolean;
 };
 
-// Highlights any matching search tokens in text
 function Highlight({ text, query }: { text: string; query: string }) {
   if (!query.trim() || !text) return <>{text}</>;
   const tokens = query
@@ -39,16 +29,17 @@ function Highlight({ text, query }: { text: string; query: string }) {
 
   if (tokens.length === 0) return <>{text}</>;
 
-  const regex = new RegExp(`(${tokens.join("|")})`, "gi");
-  const parts = text.split(regex);
+  const splitRegex = new RegExp(`(${tokens.join("|")})`, "gi");
+  const testRegex = new RegExp(`^(${tokens.join("|")})$`, "i");
+  const parts = text.split(splitRegex);
 
   return (
     <>
       {parts.map((part, i) =>
-        regex.test(part) ? (
+        testRegex.test(part) ? (
           <mark
             key={i}
-            className="rounded bg-[var(--accent-soft)] px-0.5 font-bold text-[var(--accent)]"
+            className="rounded bg-[var(--brand-soft)] px-0.5 font-semibold text-[var(--brand)]"
           >
             {part}
           </mark>
@@ -65,16 +56,12 @@ export default function PeoplePage() {
   const [classes, setClasses] = useState<Array<{ id: string; name: string; courseName?: string }>>([]);
   const [selectedClassId, setSelectedClassId] = useState("");
   const [q, setQ] = useState("");
-  const [searching, setSearching] = useState(false);
   const [, startTransition] = useTransition();
 
-  // Delete confirmation modal state
   const [deleteTarget, setDeleteTarget] = useState<Person | null>(null);
-  // Transfer class modal state
   const [transferTarget, setTransferTarget] = useState<Person | null>(null);
 
-  async function load(query = q, classId = selectedClassId) {
-    setSearching(true);
+  async function reload(query = q, classId = selectedClassId) {
     try {
       const params = new URLSearchParams();
       if (query.trim()) params.set("q", query.trim());
@@ -85,17 +72,16 @@ export default function PeoplePage() {
         setPeople(data.people || []);
       });
     } catch {
-      // ignore
-    } finally {
-      setSearching(false);
+      // ignore transient error
     }
   }
 
-  // Initial load of classes hierarchy
   useEffect(() => {
+    let cancelled = false;
     fetch("/api/academics/hierarchy")
       .then((r) => r.json())
       .then((d) => {
+        if (cancelled) return;
         const clsList: Array<{ id: string; name: string; courseName?: string }> = [];
         (d.departments || []).forEach(
           (dept: {
@@ -114,15 +100,34 @@ export default function PeoplePage() {
         setClasses(clsList);
       })
       .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Real-time debounced search (200ms)
   useEffect(() => {
-    const timer = setTimeout(() => {
-      load(q, selectedClassId);
-    }, 200);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams();
+        if (q.trim()) params.set("q", q.trim());
+        if (selectedClassId) params.set("classId", selectedClassId);
+        const res = await fetch(`/api/people?${params}`);
+        const data = await res.json();
+        if (cancelled) return;
+        startTransition(() => {
+          setPeople(data.people || []);
+        });
+      } catch {
+        // ignore
+      }
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [q, selectedClassId]);
 
   async function toggleActive(person: Person) {
@@ -131,7 +136,7 @@ export default function PeoplePage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ active: !person.active }),
     });
-    load();
+    void reload();
   }
 
   async function permanentlyDelete(person: Person) {
@@ -141,59 +146,60 @@ export default function PeoplePage() {
       throw new Error(d.error || "Failed to delete");
     }
     setDeleteTarget(null);
-    load();
+    void reload();
   }
 
   return (
-    <div className="space-y-6 animate-rise">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
         <div>
-          <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight">
+          <h1 className="font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--ink)] sm:text-[36px]">
             People
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Enroll faces, edit profiles, search and manage class assignments
+          <p className="mt-1 text-[15px] text-[var(--muted)]">
+            Enrolled students and staff
           </p>
         </div>
         <Link href="/admin/people/new">
-          <Button>Enroll person</Button>
+          <Button>
+            <UserPlus size={16} strokeWidth={1.75} />
+            Add Student
+          </Button>
         </Link>
       </div>
 
-      {/* Smart Search Bar & Filter Controls */}
+      {/* Search & Filter */}
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative min-w-[280px] flex-1 max-w-md">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[var(--muted)]">
-            {searching ? (
-              <Loader2 size={16} className="animate-spin text-[var(--accent)]" />
-            ) : (
-              <Search size={16} />
-            )}
-          </div>
+        <div className="relative min-w-[260px] flex-1 max-w-md">
+          <Search
+            size={15}
+            strokeWidth={1.75}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+          />
           <input
             type="text"
-            placeholder="Search name, roll, class (e.g. adi, bin, sheraz)…"
+            placeholder="Search name, roll number, or class"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="h-11 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] pl-10 pr-10 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] transition-all focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30"
+            className="h-10.5 w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pl-10 pr-9 text-[15px] text-[var(--ink)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--brand)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/20"
           />
-          {q && (
+          {q ? (
             <button
+              type="button"
               onClick={() => setQ("")}
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
-              title="Clear search"
+              aria-label="Clear search"
+              className="absolute inset-y-0 right-0 flex items-center pr-3 text-[var(--muted)] hover:text-[var(--ink)]"
             >
-              <X size={16} />
+              <X size={15} strokeWidth={1.75} />
             </button>
-          )}
+          ) : null}
         </div>
 
-        {/* Class Filter Dropdown */}
-        <select
+        <Select
           value={selectedClassId}
           onChange={(e) => setSelectedClassId(e.target.value)}
-          className="h-11 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 transition-all"
+          className="w-auto min-w-[180px]"
+          aria-label="Filter by class"
         >
           <option value="">All Classes</option>
           {classes.map((c) => (
@@ -201,10 +207,9 @@ export default function PeoplePage() {
               {c.courseName ? `${c.courseName} - ${c.name}` : c.name}
             </option>
           ))}
-        </select>
+        </Select>
 
-        {/* Active Filter Indicators */}
-        {(q || selectedClassId) && (
+        {q || selectedClassId ? (
           <Button
             variant="ghost"
             size="sm"
@@ -212,32 +217,20 @@ export default function PeoplePage() {
               setQ("");
               setSelectedClassId("");
             }}
-            className="text-xs text-[var(--muted)] hover:text-[var(--danger)]"
           >
-            Reset filters
+            Reset
           </Button>
-        )}
+        ) : null}
       </div>
 
-      {/* Results summary pill when query is active */}
-      {q && people && (
-        <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-          <span>
-            Found <strong className="text-[var(--ink)]">{people.length}</strong> matching{" "}
-            {people.length === 1 ? "record" : "records"} for &ldquo;{q}&rdquo;
-          </span>
-          <button
-            onClick={() => setQ("")}
-            className="font-medium text-[var(--accent)] hover:underline"
-          >
-            Clear
-          </button>
-        </div>
-      )}
+      {q && people ? (
+        <p className="text-[13px] text-[var(--muted)] tabular-nums">
+          {people.length} matching {people.length === 1 ? "record" : "records"} for &ldquo;{q}&rdquo;
+        </p>
+      ) : null}
 
-      {/* Main Table / Empty State */}
       {!people ? (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <Skeleton className="h-16" />
           <Skeleton className="h-16" />
           <Skeleton className="h-16" />
@@ -245,19 +238,10 @@ export default function PeoplePage() {
       ) : people.length === 0 ? (
         <Card>
           {q || selectedClassId ? (
-            <div className="p-8 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--muted)]">
-                <Search size={22} />
-              </div>
-              <h3 className="mt-3 text-base font-semibold text-[var(--ink)]">
-                No students or staff found
-              </h3>
-              <p className="mt-1 text-sm text-[var(--muted)]">
-                No matches found for &ldquo;{q}&rdquo;
-                {selectedClassId ? " in this class" : ""}. Try searching by first name, last
-                name, roll number, or part of a word (e.g. &ldquo;ad&rdquo;, &ldquo;adi&rdquo;, &ldquo;sheraz&rdquo;).
-              </p>
-              <div className="mt-4 flex justify-center gap-2">
+            <EmptyState
+              title="No matching records"
+              description="Try another name, roll number, or clear the class filter."
+              action={
                 <Button
                   variant="secondary"
                   size="sm"
@@ -266,17 +250,17 @@ export default function PeoplePage() {
                     setSelectedClassId("");
                   }}
                 >
-                  Clear search
+                  Clear Filters
                 </Button>
-              </div>
-            </div>
+              }
+            />
           ) : (
             <EmptyState
-              title="No one enrolled yet"
-              description="Add a student or staff member and capture 3 to 5 face angles for reliable matching."
+              title="No students enrolled yet"
+              description="Add the first student or staff member and capture 3 to 5 face angles."
               action={
                 <Link href="/admin/people/new">
-                  <Button>Enroll first person</Button>
+                  <Button>Add Student</Button>
                 </Link>
               }
             />
@@ -285,23 +269,19 @@ export default function PeoplePage() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)]/50 text-[var(--muted)]">
+            <table className="w-full text-left text-[15px]">
+              <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[13px] text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3 font-medium">Person</th>
-                  <th className="px-4 py-3 font-medium">Roll</th>
+                  <th className="px-4 py-3 font-medium">Roll Number</th>
                   <th className="px-4 py-3 font-medium">Class</th>
                   <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                  <th className="px-4 py-3 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[var(--border)]">
                 {people.map((p) => (
-                  <tr
-                    key={p.id}
-                    className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--surface-muted)]/20 transition-colors"
-                  >
-                    {/* Person / Display Photo / Name */}
+                  <tr key={p.id} className="hover:bg-[var(--surface-hover)]">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {p.thumbnail ? (
@@ -309,35 +289,39 @@ export default function PeoplePage() {
                           <img
                             src={p.thumbnail}
                             alt=""
-                            className="h-9 w-9 rounded-full object-cover border border-[var(--border)] shadow-2xs"
+                            className="h-9 w-9 shrink-0 rounded-full border border-[var(--border)] object-cover"
                           />
                         ) : (
-                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent-soft)] text-sm font-semibold text-[var(--accent)] border border-[var(--border)]">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] text-[13px] font-medium text-[var(--ink)]">
                             {p.name.slice(0, 1).toUpperCase()}
                           </div>
                         )}
                         <div>
-                          <p className="font-medium">
+                          <p className="font-medium text-[var(--ink)]">
                             <Highlight text={p.name} query={q} />
                           </p>
-                          <p className="text-xs text-[var(--muted)] capitalize">
-                            {p.role} · <Highlight text={p.department} query={q} />
+                          <p className="text-[13px] capitalize text-[var(--muted)]">
+                            {p.role}
+                            {p.department ? (
+                              <>
+                                {" / "}
+                                <Highlight text={p.department} query={q} />
+                              </>
+                            ) : null}
                           </p>
                         </div>
                       </div>
                     </td>
 
-                    {/* Roll Number */}
-                    <td className="px-4 py-3 font-mono text-xs text-[var(--muted)]">
+                    <td className="px-4 py-3 text-[13px] text-[var(--muted)] tabular-nums">
                       <Highlight text={p.rollNumber} query={q} />
                     </td>
 
-                    {/* Class */}
-                    <td className="px-4 py-3 text-[var(--muted)]">
+                    <td className="px-4 py-3 text-[13px] text-[var(--muted)]">
                       {p.classId ? (
                         <Link
                           href={`/admin/classes/${p.classId}`}
-                          className="font-medium text-[var(--accent)] hover:underline"
+                          className="font-medium text-[var(--brand)] hover:underline"
                         >
                           <Highlight text={p.className} query={q} />
                         </Link>
@@ -346,50 +330,42 @@ export default function PeoplePage() {
                       )}
                     </td>
 
-                    {/* Status */}
-                    <td className="px-4 py-3">
-                      <span
-                        className={
-                          p.active
-                            ? "text-[var(--success)] text-xs font-medium"
-                            : "text-[var(--muted)] text-xs"
-                        }
-                      >
-                        {p.active ? "● Active" : "○ Inactive"}
+                    <td className="px-4 py-3 text-[13px]">
+                      <span className={p.active ? "font-medium text-[var(--ink)]" : "text-[var(--muted)]"}>
+                        {p.active ? "Active" : "Inactive"}
                       </span>
                     </td>
 
-                    {/* Actions */}
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <Link href={`/admin/people/${p.id}`}>
-                          <Button size="sm" variant="secondary" className="h-8 px-2.5 text-xs">
+                          <Button size="sm" variant="secondary">
                             Edit
                           </Button>
                         </Link>
-                        <button
-                          onClick={() => setTransferTarget(p)}
-                          title="Transfer to another class"
-                          className="inline-flex items-center gap-1 rounded-[8px] px-2 h-8 text-xs font-medium text-[var(--accent)] border border-[var(--accent)]/30 hover:bg-[var(--accent-soft)] transition-all"
-                        >
-                          <ArrowRightLeft size={13} />
-                          Transfer
-                        </button>
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => toggleActive(p)}
-                          title={p.active ? "Deactivate (keeps data)" : "Reactivate"}
-                          className="h-8 px-2 text-xs"
+                          onClick={() => setTransferTarget(p)}
+                        >
+                          <ArrowRightLeft size={13} strokeWidth={1.75} />
+                          Transfer
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void toggleActive(p)}
                         >
                           {p.active ? "Deactivate" : "Activate"}
                         </Button>
                         <button
+                          type="button"
                           onClick={() => setDeleteTarget(p)}
-                          title="Permanently delete this person and all their data"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--muted)] transition-all hover:bg-[var(--danger)]/10 hover:text-[var(--danger)]"
+                          title="Delete permanently"
+                          aria-label={`Delete ${p.name}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--muted)] transition-colors hover:bg-[var(--absent-soft)] hover:text-[var(--absent)] cursor-pointer"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} strokeWidth={1.75} />
                         </button>
                       </div>
                     </td>
@@ -401,23 +377,21 @@ export default function PeoplePage() {
         </Card>
       )}
 
-      {/* Permanent Delete Confirmation Modal */}
       <ConfirmDeleteModal
         open={deleteTarget !== null}
-        title={`Delete ${deleteTarget?.role === "staff" ? "staff member" : "student"}`}
+        title={`Delete ${deleteTarget?.role === "staff" ? "Staff Member" : "Student"}`}
         itemName={deleteTarget?.name ?? ""}
-        consequence={`All attendance records for ${deleteTarget?.name} (roll: ${deleteTarget?.rollNumber}) will be permanently erased from the database.`}
+        consequence={`All attendance records for ${deleteTarget?.name} (roll: ${deleteTarget?.rollNumber}) will be permanently deleted.`}
         onConfirm={() => permanentlyDelete(deleteTarget!)}
         onCancel={() => setDeleteTarget(null)}
       />
 
-      {/* Transfer Class Modal */}
       <TransferClassModal
         open={transferTarget !== null}
         person={transferTarget}
         onSuccess={() => {
           setTransferTarget(null);
-          load();
+          void reload();
         }}
         onCancel={() => setTransferTarget(null)}
       />

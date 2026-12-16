@@ -12,20 +12,15 @@ import {
   YAxis,
 } from "recharts";
 import {
-  GraduationCap,
-  Download,
-  Users,
-  Calendar,
-  Percent,
   Search,
   UserPlus,
-  ArrowLeft,
   FileSpreadsheet,
   FileText,
   ArrowRightLeft,
+  Printer,
   X,
 } from "lucide-react";
-import { Button, Card, EmptyState, Input, Skeleton } from "@/components/ui/primitives";
+import { Button, Card, EmptyState, Skeleton } from "@/components/ui/primitives";
 import { TransferClassModal } from "@/components/ui/TransferClassModal";
 import { TransferIntoClassModal } from "@/components/ui/TransferIntoClassModal";
 
@@ -44,14 +39,8 @@ type Student = {
 type ClassDetail = {
   id: string;
   name: string;
-  course: {
-    id: string;
-    name: string;
-  };
-  department: {
-    id: string;
-    name: string;
-  };
+  course: { id: string; name: string };
+  department: { id: string; name: string };
   enrolledCount: number;
   totalSessions: number;
   averageAttendanceRate: number;
@@ -59,6 +48,39 @@ type ClassDetail = {
   trend: Array<{ label: string; count: number; date: string }>;
   students: Student[];
 };
+
+function triggerDownload(url: string) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+function HighlightMatch({ text, tokens }: { text: string; tokens: string[] }) {
+  if (tokens.length === 0 || !text) return <>{text}</>;
+  const escaped = tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const splitRe = new RegExp(`(${escaped.join("|")})`, "gi");
+  const testRe = new RegExp(`^(${escaped.join("|")})$`, "i");
+
+  return (
+    <>
+      {text.split(splitRe).map((part, i) =>
+        testRe.test(part) ? (
+          <mark
+            key={i}
+            className="rounded bg-[var(--brand-soft)] px-0.5 font-semibold text-[var(--brand)]"
+          >
+            {part}
+          </mark>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
+  );
+}
 
 export default function ClassDetailPage({
   params,
@@ -80,13 +102,14 @@ export default function ClassDetailPage({
   } | null>(null);
   const [transferIntoModalOpen, setTransferIntoModalOpen] = useState(false);
 
-  async function loadClassData(tf = timeframe) {
+  async function reloadClassData(tf = timeframe) {
     try {
       setLoading(true);
       const res = await fetch(`/api/academics/classes/${id}?timeframe=${tf}`);
       const json = await res.json();
       if (res.ok) {
         setData(json.class);
+        setError(null);
       } else {
         setError(json.error || "Failed to load class");
       }
@@ -98,15 +121,36 @@ export default function ClassDetailPage({
   }
 
   useEffect(() => {
-    loadClassData(timeframe);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    fetch(`/api/academics/classes/${id}?timeframe=${timeframe}`)
+      .then(async (res) => {
+        const json = await res.json();
+        if (cancelled) return;
+        if (res.ok) {
+          setData(json.class);
+          setError(null);
+        } else {
+          setError(json.error || "Failed to load class");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setError("Network error while loading class details");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [id, timeframe]);
 
-  function handleExport(format: "csv" | "xlsx") {
-    window.location.href = `/api/academics/classes/${id}/export?format=${format}&timeframe=${timeframe}`;
+  function handleExport(formatType: "csv" | "xlsx") {
+    triggerDownload(
+      `/api/academics/classes/${id}/export?format=${formatType}&timeframe=${timeframe}`
+    );
   }
 
-  // Smart multi-token student search (e.g. "ad", "adi", "bin", "sheraz")
   const searchTokens = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const filteredStudents = data?.students.filter((s) => {
     if (searchTokens.length === 0) return true;
@@ -126,251 +170,209 @@ export default function ClassDetailPage({
       <div className="space-y-4">
         <Link
           href="/admin/classes"
-          className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+          className="text-[13px] font-medium text-[var(--muted)] hover:text-[var(--ink)]"
         >
-          <ArrowLeft size={16} /> Back to Classes & Depts
+          Classes &amp; Depts
         </Link>
-        <Card className="p-8 text-center text-[var(--danger)]">{error}</Card>
+        <Card className="p-8 text-center text-[15px] text-[var(--absent)]">{error}</Card>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-rise">
-      {/* Breadcrumb & Top Bar */}
-      <div>
-        <Link
-          href="/admin/classes"
-          className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
-        >
-          <ArrowLeft size={15} /> Back to Classes & Depts
-        </Link>
+    <div className="space-y-8">
+      {/* Breadcrumb & Header */}
+      <div className="border-b border-[var(--border)] pb-5">
+        <nav aria-label="Breadcrumb" className="text-[13px] text-[var(--muted)]">
+          <Link href="/admin/classes" className="hover:text-[var(--ink)] hover:underline">
+            Classes &amp; Depts
+          </Link>
+          {data ? (
+            <>
+              <span className="mx-1.5">/</span>
+              <span>{data.department.name}</span>
+              <span className="mx-1.5">/</span>
+              <span>{data.course.name}</span>
+              <span className="mx-1.5">/</span>
+              <span className="font-medium text-[var(--ink)]">{data.name}</span>
+            </>
+          ) : null}
+        </nav>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-md bg-[var(--accent-soft)] p-1.5 text-[var(--accent)]">
-                <GraduationCap size={20} />
-              </span>
-              <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--ink)]">
-                Class {data ? data.name : <span className="inline-block h-6 w-24 animate-pulse rounded bg-[var(--surface-muted)]" />}
-              </h1>
-            </div>
-            {data ? (
-              <p className="mt-1 text-sm text-[var(--muted)]">
-                Department: <span className="font-medium text-[var(--ink)]">{data.department.name}</span> • Course: <span className="font-medium text-[var(--ink)]">{data.course.name}</span>
-              </p>
-            ) : (
-              <Skeleton className="mt-1 h-4 w-48" />
-            )}
-          </div>
+        <div className="mt-2.5 flex flex-wrap items-end justify-between gap-4">
+          <h1 className="font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--ink)] sm:text-[36px]">
+            {data ? data.name : "Loading class…"}
+          </h1>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleExport("csv")}
-              title="Export only this class's attendance in CSV format"
-            >
-              <FileText size={15} />
-              Download CSV
+          <div className="no-print flex flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={() => window.print()}>
+              <Printer size={14} strokeWidth={1.75} />
+              Print Register
             </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleExport("xlsx")}
-              title="Export only this class's attendance in Excel format"
-            >
-              <FileSpreadsheet size={15} />
-              Download Excel
+            <Button variant="secondary" size="sm" onClick={() => handleExport("csv")}>
+              <FileText size={14} strokeWidth={1.75} />
+              Export Class (CSV)
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => handleExport("xlsx")}>
+              <FileSpreadsheet size={14} strokeWidth={1.75} />
+              Export Excel
             </Button>
             <Button
               size="sm"
               variant="secondary"
               onClick={() => setTransferIntoModalOpen(true)}
-              title="Transfer an existing student into this class"
             >
-              <ArrowRightLeft size={14} />
-              Transfer Student In
+              <ArrowRightLeft size={14} strokeWidth={1.75} />
+              Transfer In
             </Button>
             <Link href="/admin/people/new">
               <Button size="sm">
-                <UserPlus size={15} />
-                Enroll student
+                <UserPlus size={14} strokeWidth={1.75} />
+                Add Student
               </Button>
             </Link>
           </div>
         </div>
       </div>
 
-      {/* Timeframe selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border)] py-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-            Timeframe:
-          </span>
-          <div className="inline-flex rounded-[10px] border border-[var(--border)] bg-[var(--surface-muted)]/60 p-1">
-            {(["weekly", "monthly", "yearly"] as const).map((tf) => (
-              <button
-                key={tf}
-                onClick={() => setTimeframe(tf)}
-                className={`rounded-[7px] px-3 py-1 text-xs font-medium capitalize transition-all ${
-                  timeframe === tf
-                    ? "bg-[var(--surface)] text-[var(--accent)] shadow-xs"
-                    : "text-[var(--muted)] hover:text-[var(--ink)]"
-                }`}
-              >
-                {tf}
-              </button>
-            ))}
-          </div>
+      {/* Timeframe Segmented Control & Summary Row */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div
+          role="group"
+          aria-label="Attendance time range"
+          className="inline-flex rounded-[8px] border border-[var(--border)] bg-[var(--surface-muted)] p-0.5"
+        >
+          {(["weekly", "monthly", "yearly"] as const).map((tf) => (
+            <button
+              key={tf}
+              type="button"
+              onClick={() => {
+                if (tf !== timeframe) {
+                  setLoading(true);
+                  setTimeframe(tf);
+                }
+              }}
+              className={`rounded-[6px] px-3 py-1.5 text-[13px] font-medium capitalize transition-colors duration-150 cursor-pointer ${
+                timeframe === tf
+                  ? "bg-[var(--brand)] text-white"
+                  : "text-[var(--muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {tf}
+            </button>
+          ))}
         </div>
 
-        <p className="text-xs text-[var(--muted)]">
-          {timeframe === "weekly" && "Viewing attendance across the last 7 days"}
-          {timeframe === "monthly" && "Viewing attendance across the last 30 days"}
-          {timeframe === "yearly" && "Viewing attendance across the last 12 months"}
+        <p className="text-[13px] text-[var(--muted)]">
+          {timeframe === "weekly" && "Showing the last 7 days"}
+          {timeframe === "monthly" && "Showing the last 30 days"}
+          {timeframe === "yearly" && "Showing the last 12 months"}
         </p>
       </div>
 
-      {/* Overview Stat Cards */}
       {loading && !data ? (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-        </div>
+        <Skeleton className="h-24" />
       ) : data ? (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card className="p-4.5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-medium text-[var(--muted)]">Average Attendance</p>
-              <Percent size={16} className="text-[var(--accent)]" />
-            </div>
-            <p className="mt-2 font-[family-name:var(--font-display)] text-3xl font-bold text-[var(--ink)]">
+        <dl className="grid grid-cols-3 divide-x divide-[var(--border)] border-y border-[var(--border)] py-4">
+          <div className="pr-4">
+            <dt className="text-[13px] text-[var(--muted)]">Class average</dt>
+            <dd className="mt-1 font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)] tabular-nums">
               {data.averageAttendanceRate}%
-            </p>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              Across all enrolled students ({timeframe})
-            </p>
-          </Card>
-
-          <Card className="p-4.5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-medium text-[var(--muted)]">Enrolled Students</p>
-              <Users size={16} className="text-[var(--accent)]" />
-            </div>
-            <p className="mt-2 font-[family-name:var(--font-display)] text-3xl font-bold text-[var(--ink)]">
+            </dd>
+          </div>
+          <div className="px-4">
+            <dt className="text-[13px] text-[var(--muted)]">Enrolled students</dt>
+            <dd className="mt-1 font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)] tabular-nums">
               {data.enrolledCount}
-            </p>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              Active student face profiles
-            </p>
-          </Card>
-
-          <Card className="p-4.5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-medium text-[var(--muted)]">Class Sessions Held</p>
-              <Calendar size={16} className="text-[var(--accent)]" />
-            </div>
-            <p className="mt-2 font-[family-name:var(--font-display)] text-3xl font-bold text-[var(--ink)]">
+            </dd>
+          </div>
+          <div className="pl-4">
+            <dt className="text-[13px] text-[var(--muted)]">Sessions held</dt>
+            <dd className="mt-1 font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)] tabular-nums">
               {data.totalSessions}
-            </p>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              Days with recorded attendance
-            </p>
-          </Card>
-        </div>
+            </dd>
+          </div>
+        </dl>
       ) : null}
 
-      {/* Attendance Trend Chart */}
+      {/* Attendance Chart */}
       {data && data.trend.length > 0 ? (
-        <Card className="p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[var(--ink)]">
-              Attendance Trend ({timeframe})
-            </h2>
-            <span className="text-xs text-[var(--muted)]">
-              Daily marked scans for {data.name}
-            </span>
-          </div>
-
-          <div className="mt-4 h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.trend}>
-                <defs>
-                  <linearGradient id="classAttGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0c6e6e" stopOpacity={0.4} />
-                    <stop offset="100%" stopColor="#0c6e6e" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fill: "var(--muted)", fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fill: "var(--muted)", fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: 10,
-                    border: "1px solid var(--border)",
-                    background: "var(--surface)",
-                    fontSize: 12,
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="count"
-                  stroke="#0c6e6e"
-                  fill="url(#classAttGrad)"
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
+        <section>
+          <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+            Attendance Trend
+          </h2>
+          <Card className="mt-3 p-4">
+            <div className="h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.trend}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fill: "#5B6776", fontSize: 13 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fill: "#5B6776", fontSize: 13 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: 8,
+                      border: "1px solid #E1E6EB",
+                      background: "#FFFFFF",
+                      color: "#0F1B2D",
+                      fontSize: 13,
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="count"
+                    stroke="#1B2A4A"
+                    fill="#1B2A4A"
+                    fillOpacity={0.08}
+                    strokeWidth={2}
+                    isAnimationActive={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+        </section>
       ) : null}
 
-      {/* Student List Section */}
-      <div className="space-y-4">
+      {/* Student Roster */}
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--ink)]">
-              Student Roster & Attendance
-            </h2>
-            <p className="text-xs text-[var(--muted)]">
-              Visual reference photos and calculated attendance % for {data?.name || "this class"}
-            </p>
-          </div>
+          <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+            Students
+          </h2>
 
-          <div className="flex w-full max-w-xs items-center gap-2 sm:w-auto">
-            <div className="relative w-full">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-              <input
-                type="text"
-                placeholder="Search name, roll (e.g. adi, bin)…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="h-9 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] pl-9 pr-8 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] transition-all focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--ink)]"
-                  title="Clear search"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
+          <div className="relative w-full max-w-xs">
+            <Search
+              size={15}
+              strokeWidth={1.75}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+            />
+            <input
+              type="text"
+              placeholder="Search name or roll number"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-9.5 w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pl-9 pr-8 text-[13px] text-[var(--ink)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--brand)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/20"
+            />
+            {search ? (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--ink)]"
+              >
+                <X size={14} strokeWidth={1.75} />
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -379,8 +381,8 @@ export default function ClassDetailPage({
         ) : !data || data.students.length === 0 ? (
           <Card>
             <EmptyState
-              title="No students enrolled in this class yet"
-              description="Enroll students into this class using face scan or transfer existing students from other classes."
+              title={`No students in ${data?.name || "this class"} yet`}
+              description="Add the first student or transfer an existing student into this class."
               action={
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <Button
@@ -388,11 +390,11 @@ export default function ClassDetailPage({
                     variant="secondary"
                     onClick={() => setTransferIntoModalOpen(true)}
                   >
-                    <ArrowRightLeft size={14} />
-                    Transfer student in
+                    <ArrowRightLeft size={14} strokeWidth={1.75} />
+                    Transfer In
                   </Button>
                   <Link href="/admin/people/new">
-                    <Button size="sm">Enroll new student</Button>
+                    <Button size="sm">Add Student</Button>
                   </Link>
                 </div>
               }
@@ -401,158 +403,107 @@ export default function ClassDetailPage({
         ) : (
           <Card className="overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)]/60 text-[var(--muted)] text-xs">
+              <table className="w-full text-left text-[15px]">
+                <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)] text-[13px] text-[var(--muted)]">
                   <tr>
-                    <th className="px-4 py-3 font-semibold">Student</th>
-                    <th className="px-4 py-3 font-semibold">Roll Number</th>
-                    <th className="px-4 py-3 font-semibold">Role</th>
-                    <th className="px-4 py-3 font-semibold text-center">Sessions ({timeframe})</th>
-                    <th className="px-4 py-3 font-semibold">Attendance %</th>
-                    <th className="px-4 py-3 font-semibold text-right">Action</th>
+                    <th className="px-4 py-3 font-medium">Student</th>
+                    <th className="px-4 py-3 font-medium">Roll Number</th>
+                    <th className="px-4 py-3 text-center font-medium">Sessions</th>
+                    <th className="px-4 py-3 font-medium">Attendance</th>
+                    <th className="px-4 py-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-[var(--border)]">
                   {filteredStudents && filteredStudents.length > 0 ? (
-                    filteredStudents.map((student) => (
-                      <tr
-                        key={student.id}
-                        className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--surface-muted)]/30 transition-colors"
-                      >
-                        {/* Student Name & Reference Photo */}
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            {student.thumbnail ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={student.thumbnail}
-                                alt={student.name}
-                                className="h-10 w-10 rounded-full object-cover border border-[var(--border)] shadow-2xs"
-                              />
-                            ) : (
-                              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent-soft)] text-sm font-semibold text-[var(--accent)] border border-[var(--border)]">
-                                {student.name.slice(0, 1).toUpperCase()}
-                              </div>
-                            )}
-                            <div>
-                              <p className="font-medium text-sm text-[var(--ink)]">
-                                {searchTokens.length > 0 ? (
-                                  <>
-                                    {student.name.split(new RegExp(`(${searchTokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi")).map((part, i) =>
-                                      new RegExp(`^(${searchTokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`, "i").test(part) ? (
-                                        <mark key={i} className="rounded bg-[var(--accent-soft)] px-0.5 font-bold text-[var(--accent)]">
-                                          {part}
-                                        </mark>
-                                      ) : (
-                                        <span key={i}>{part}</span>
-                                      )
-                                    )}
-                                  </>
-                                ) : (
-                                  student.name
-                                )}
-                              </p>
-                              <span className="text-xs text-[var(--muted)]">
-                                Display photo (compressed)
+                    filteredStudents.map((student) => {
+                      const barColor =
+                        student.attendancePercentage >= 75
+                          ? "bg-[var(--present)]"
+                          : student.attendancePercentage >= 50
+                          ? "bg-[var(--late)]"
+                          : "bg-[var(--absent)]";
+                      const textColor =
+                        student.attendancePercentage >= 75
+                          ? "text-[var(--present)]"
+                          : student.attendancePercentage >= 50
+                          ? "text-[var(--late)]"
+                          : "text-[var(--absent)]";
+
+                      return (
+                        <tr key={student.id} className="hover:bg-[var(--surface-hover)]">
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-3">
+                              {student.thumbnail ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={student.thumbnail}
+                                  alt={student.name}
+                                  className="h-9 w-9 shrink-0 rounded-full border border-[var(--border)] object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] text-[13px] font-medium text-[var(--ink)]">
+                                  {student.name.slice(0, 1).toUpperCase()}
+                                </div>
+                              )}
+                              <span className="font-medium text-[var(--ink)]">
+                                <HighlightMatch text={student.name} tokens={searchTokens} />
                               </span>
                             </div>
-                          </div>
-                        </td>
+                          </td>
 
-                        {/* Roll Number */}
-                        <td className="px-4 py-3 font-mono text-xs text-[var(--muted)]">
-                          {searchTokens.length > 0 ? (
-                            <>
-                              {student.rollNumber.split(new RegExp(`(${searchTokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi")).map((part, i) =>
-                                new RegExp(`^(${searchTokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`, "i").test(part) ? (
-                                  <mark key={i} className="rounded bg-[var(--accent-soft)] px-0.5 font-bold text-[var(--accent)]">
-                                    {part}
-                                  </mark>
-                                ) : (
-                                  <span key={i}>{part}</span>
-                                )
-                              )}
-                            </>
-                          ) : (
-                            student.rollNumber
-                          )}
-                        </td>
+                          <td className="px-4 py-3 text-[13px] text-[var(--muted)] tabular-nums">
+                            <HighlightMatch text={student.rollNumber} tokens={searchTokens} />
+                          </td>
 
-                        {/* Role */}
-                        <td className="px-4 py-3 capitalize text-xs text-[var(--muted)]">
-                          {student.role}
-                        </td>
+                          <td className="px-4 py-3 text-center text-[13px] text-[var(--ink)] tabular-nums">
+                            {student.attendedDays} / {student.totalSessions}
+                          </td>
 
-                        {/* Sessions attended */}
-                        <td className="px-4 py-3 text-center text-xs">
-                          <span className="font-semibold text-[var(--ink)]">
-                            {student.attendedDays}
-                          </span>
-                          <span className="text-[var(--muted)]"> / {student.totalSessions}</span>
-                        </td>
-
-                        {/* Attendance % with progress bar */}
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-16 h-2 rounded-full bg-[var(--surface-muted)] overflow-hidden">
-                              <div
-                                className={`h-full rounded-full ${
-                                  student.attendancePercentage >= 75
-                                    ? "bg-[var(--success)]"
-                                    : student.attendancePercentage >= 50
-                                    ? "bg-[var(--warning)]"
-                                    : "bg-[var(--danger)]"
-                                }`}
-                                style={{ width: `${student.attendancePercentage}%` }}
-                              />
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2.5">
+                              <div className="h-1.5 w-20 overflow-hidden rounded-[4px] bg-[var(--surface-muted)]">
+                                <div
+                                  className={`h-full ${barColor}`}
+                                  style={{ width: `${student.attendancePercentage}%` }}
+                                />
+                              </div>
+                              <span className={`text-[13px] font-semibold tabular-nums ${textColor}`}>
+                                {student.attendancePercentage}%
+                              </span>
                             </div>
-                            <span
-                              className={`text-xs font-semibold ${
-                                student.attendancePercentage >= 75
-                                  ? "text-[var(--success)]"
-                                  : student.attendancePercentage >= 50
-                                  ? "text-[var(--warning)]"
-                                  : "text-[var(--danger)]"
-                              }`}
-                            >
-                              {student.attendancePercentage}%
-                            </span>
-                          </div>
-                        </td>
+                          </td>
 
-                        {/* Action link */}
-                        <td className="px-4 py-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setTransferStudent({
-                                  id: student.id,
-                                  name: student.name,
-                                  className: data.name,
-                                  department: data.department.name,
-                                  classId: data.id,
-                                })
-                              }
-                              title="Transfer to another class"
-                              className="inline-flex items-center gap-1 rounded-[8px] px-2 h-8 text-xs font-medium text-[var(--accent)] border border-[var(--accent)]/30 hover:bg-[var(--accent-soft)] transition-all"
-                            >
-                              <ArrowRightLeft size={13} />
-                              Transfer
-                            </button>
-                            <Link href={`/admin/people/${student.id}`}>
-                              <Button size="sm" variant="secondary" className="h-8 px-2.5 text-xs">
-                                Profile
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  setTransferStudent({
+                                    id: student.id,
+                                    name: student.name,
+                                    className: data.name,
+                                    department: data.department.name,
+                                    classId: data.id,
+                                  })
+                                }
+                              >
+                                Transfer
                               </Button>
-                            </Link>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                              <Link href={`/admin/people/${student.id}`}>
+                                <Button size="sm" variant="secondary">
+                                  Edit
+                                </Button>
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   ) : (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-xs text-[var(--muted)]">
-                        No students matching &ldquo;{search}&rdquo;
+                      <td colSpan={5} className="py-8 text-center text-[13px] text-[var(--muted)]">
+                        No students matching &ldquo;{search}&rdquo;.
                       </td>
                     </tr>
                   )}
@@ -561,20 +512,18 @@ export default function ClassDetailPage({
             </div>
           </Card>
         )}
-      </div>
+      </section>
 
-      {/* Transfer Class Modal (moving student out) */}
       <TransferClassModal
         open={transferStudent !== null}
         person={transferStudent}
         onSuccess={() => {
           setTransferStudent(null);
-          loadClassData();
+          void reloadClassData();
         }}
         onCancel={() => setTransferStudent(null)}
       />
 
-      {/* Transfer Into Class Modal (moving student in) */}
       <TransferIntoClassModal
         open={transferIntoModalOpen}
         targetClass={
@@ -589,7 +538,7 @@ export default function ClassDetailPage({
         }
         onSuccess={() => {
           setTransferIntoModalOpen(false);
-          loadClassData();
+          void reloadClassData();
         }}
         onCancel={() => setTransferIntoModalOpen(false)}
       />

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { encryptEmbeddings } from "@/lib/crypto";
-import { invalidateEmbeddingCache } from "@/lib/embedding-cache";
+import { getMatchCandidates, invalidateEmbeddingCache } from "@/lib/embedding-cache";
+import { findBestMatch } from "@/lib/face-match";
 
 import { sanitizeText, thumbnailSchema, descriptorsArraySchema } from "@/lib/sanitize";
 
@@ -97,6 +98,22 @@ export async function POST(req: Request) {
     });
     if (existing) {
       return NextResponse.json({ error: "Roll number already enrolled" }, { status: 409 });
+    }
+
+    // Prevent enrolling the same person's face under a duplicate roll number
+    const candidates = await getMatchCandidates();
+    if (candidates.length > 0) {
+      for (const desc of body.descriptors) {
+        const dup = findBestMatch(desc, candidates, 0.44);
+        if (dup) {
+          return NextResponse.json(
+            {
+              error: `Face already enrolled under ${dup.person.name} (${dup.person.rollNumber}).`,
+            },
+            { status: 409 }
+          );
+        }
+      }
     }
 
     let classId = body.classId || null;

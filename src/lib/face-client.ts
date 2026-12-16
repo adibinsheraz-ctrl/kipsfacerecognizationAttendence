@@ -17,7 +17,6 @@ export async function loadFaceApi(): Promise<FaceApiModule> {
   if (!modelsPromise) {
     modelsPromise = (async () => {
       const faceapi = await import("@vladmandic/face-api");
-      // Prefer WebGL for real-time speed
       const tf = faceapi.tf as {
         setBackend?: (b: string) => Promise<boolean>;
         ready?: () => Promise<void>;
@@ -64,6 +63,11 @@ export type DetectionResult = {
   box: { x: number; y: number; width: number; height: number };
 };
 
+export type KioskFrameResult = {
+  result: DetectionResult | null;
+  multipleFaces: boolean;
+};
+
 export function useFaceEngine() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +97,6 @@ export function useFaceEngine() {
     if (!faceapi || video.readyState < 2 || video.videoWidth < 16) return null;
 
     try {
-      // Pass 1: High-sensitivity TinyFaceDetector at 512 inputSize
       let result = await faceapi
         .detectSingleFace(
           video,
@@ -105,7 +108,6 @@ export function useFaceEngine() {
         .withFaceLandmarks()
         .withFaceDescriptor();
 
-      // Pass 2: High-density pass at 320 inputSize
       if (!result) {
         result = await faceapi
           .detectSingleFace(
@@ -119,7 +121,6 @@ export function useFaceEngine() {
           .withFaceDescriptor();
       }
 
-      // Pass 3: SsdMobilenetv1 fallback for side angles & low light
       if (!result) {
         result = await faceapi
           .detectSingleFace(
@@ -152,7 +153,41 @@ export function useFaceEngine() {
     }
   }, []);
 
-  return { ready, error, detect, apiRef };
+  /**
+   * Kiosk-specific frame detector that rejects frames containing multiple faces
+   * to prevent shoulder-surfing or buddy-scanning.
+   */
+  const detectKioskFrame = useCallback(
+    async (video: HTMLVideoElement): Promise<KioskFrameResult> => {
+      const faceapi = apiRef.current;
+      if (!faceapi || video.readyState < 2 || video.videoWidth < 16) {
+        return { result: null, multipleFaces: false };
+      }
+
+      try {
+        const allFaces = await faceapi.detectAllFaces(
+          video,
+          new faceapi.TinyFaceDetectorOptions({
+            inputSize: 320,
+            scoreThreshold: 0.35,
+          })
+        );
+
+        if (allFaces.length > 1) {
+          return { result: null, multipleFaces: true };
+        }
+
+        const single = await detect(video);
+        return { result: single, multipleFaces: false };
+      } catch (err) {
+        console.error("detectKioskFrame error", err);
+        return { result: null, multipleFaces: false };
+      }
+    },
+    [detect]
+  );
+
+  return { ready, error, detect, detectKioskFrame, apiRef };
 }
 
 export function useCamera(facingMode: "user" | "environment" = "user") {
@@ -168,7 +203,7 @@ export function useCamera(facingMode: "user" | "environment" = "user") {
     try {
       await el.play();
     } catch {
-      // autoplay can fail until user gesture; stream is still attached
+      // autoplay can fail until user gesture
     }
   }, []);
 
@@ -216,14 +251,9 @@ export function useCamera(facingMode: "user" | "environment" = "user") {
         await attachStream(videoRef.current, stream);
       }
 
-      // Wait briefly for frames so detection doesn't start on empty video
       await new Promise<void>((resolve) => {
         const el = videoRef.current;
-        if (!el) {
-          resolve();
-          return;
-        }
-        if (el.readyState >= 2) {
+        if (!el || el.readyState >= 2) {
           resolve();
           return;
         }
@@ -260,8 +290,9 @@ export function useCamera(facingMode: "user" | "environment" = "user") {
 }
 
 /**
- * Adaptive blink & presence detector.
- * Verified fast for kiosk scan flow.
+ * Strict blink-based anti-spoofing detector.
+ * Requires an actual eye closure & reopen cycle (EAR drop below adaptive baseline)
+ * so printed photos and static phone screens cannot pass liveness.
  */
 export function createLivenessTracker(requiredBlinks = 1) {
   let blinks = 0;
@@ -269,30 +300,24 @@ export function createLivenessTracker(requiredBlinks = 1) {
   let baseline = 0.28;
   let openSamples = 0;
   let lastBlinkAt = 0;
-  let faceSeenMs = 0;
-  let lastTick = Date.now();
 
   return {
     update(landmarks: FaceApi.FaceLandmarks68): LivenessState {
       const now = Date.now();
-      const dt = Math.min(200, now - lastTick);
-      lastTick = now;
-      faceSeenMs += dt;
-
       const left = landmarks.getLeftEye();
       const right = landmarks.getRightEye();
       const ear = (eyeAspectRatio(left) + eyeAspectRatio(right)) / 2;
 
-      if (ear > 0.16) {
+      if (ear > 0.17) {
         openSamples += 1;
-        const alpha = openSamples < 10 ? 0.35 : 0.12;
+        const alpha = openSamples < 8 ? 0.35 : 0.12;
         baseline = baseline * (1 - alpha) + ear * alpha;
       }
 
-      const closeThreshold = Math.max(0.12, Math.min(0.22, baseline * 0.72));
+      const closeThreshold = Math.max(0.13, Math.min(0.23, baseline * 0.76));
       const closed = ear < closeThreshold;
 
-      if (closed && !eyesClosed) {
+      if (closed && !eyesClosed && openSamples >= 2) {
         eyesClosed = true;
       } else if (!closed && eyesClosed) {
         eyesClosed = false;
@@ -302,17 +327,13 @@ export function createLivenessTracker(requiredBlinks = 1) {
         }
       }
 
-      // Fast verification: either explicit blink OR continuous stable face for >=400ms
-      const stableLive = faceSeenMs >= 400 && openSamples >= 4;
-      const passed = blinks >= requiredBlinks || stableLive;
+      const passed = blinks >= requiredBlinks;
 
       return {
         blinks,
         requiredBlinks,
         passed,
-        prompt: passed
-          ? "Verified. Matching…"
-          : "Position your face clearly",
+        prompt: passed ? "Verifying" : "Blink once to verify",
       };
     },
     reset() {
@@ -321,8 +342,6 @@ export function createLivenessTracker(requiredBlinks = 1) {
       baseline = 0.28;
       openSamples = 0;
       lastBlinkAt = 0;
-      faceSeenMs = 0;
-      lastTick = Date.now();
     },
   };
 }
@@ -334,7 +353,6 @@ export function descriptorToArray(descriptor: Float32Array | number[]): number[]
 /**
  * Display-only low-quality reference photo capture.
  * Never used for face recognition matching (only encrypted 128-d vectors are used).
- * Aggressively downscaled to 160x160 and compressed to WebP/JPEG (~3-5 KB) to conserve database storage.
  */
 export function captureThumbnail(video: HTMLVideoElement, size = 160): string {
   const canvas = document.createElement("canvas");
@@ -350,14 +368,11 @@ export function captureThumbnail(video: HTMLVideoElement, size = 160): string {
     const webp = canvas.toDataURL("image/webp", 0.65);
     if (webp.startsWith("data:image/webp")) return webp;
   } catch {
-    // Fallback to jpeg if webp unsupported
+    // Fallback to jpeg
   }
   return canvas.toDataURL("image/jpeg", 0.65);
 }
 
-/**
- * Compresses an uploaded image file down to a lightweight 160x160 display-only thumbnail.
- */
 export function compressImageFile(file: File, size = 160): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();

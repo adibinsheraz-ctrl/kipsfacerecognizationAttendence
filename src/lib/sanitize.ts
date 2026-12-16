@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Strips dangerous HTML tags and trims whitespace to prevent Stored XSS.
+ * Strips dangerous HTML angle brackets and javascript: URLs to prevent Stored XSS.
  */
 export function sanitizeText(val: string): string {
   return val
@@ -11,9 +11,27 @@ export function sanitizeText(val: string): string {
 }
 
 /**
+ * Neutralizes spreadsheet formula injection (CSV/Excel cells starting with =, +, -, @, tab, CR)
+ * and escapes embedded double quotes.
+ */
+export function sanitizeCsvCell(value: string | number | null | undefined): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+/**
+ * Neutralizes spreadsheet formula prefixes for Excel cells without wrapping in quotes.
+ */
+export function sanitizeSheetText(value: string | null | undefined): string {
+  const raw = String(value ?? "");
+  return /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+}
+
+/**
  * Validates face photo thumbnail:
  * - Must be a valid image data URI (JPEG, PNG, WEBP) or clean HTTPS URL
- * - Maximum size 2MB (approx 2.7M base64 characters)
+ * - Maximum size 2MB (approx 2.5M base64 characters)
  */
 export const thumbnailSchema = z
   .string()
@@ -21,11 +39,9 @@ export const thumbnailSchema = z
   .refine(
     (val) => {
       if (!val) return true;
-      // Allow valid data:image URI
       if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val)) {
         return true;
       }
-      // Or valid HTTPS image URL
       if (/^https:\/\/[^\s$.?#].[^\s]*$/i.test(val)) {
         return true;
       }

@@ -1,6 +1,12 @@
 import { Box, Mail, Share2 } from "lucide-react";
 
-function InstagramIcon({ size = 16, strokeWidth = 1.75 }: { size?: number; strokeWidth?: number }) {
+function InstagramIcon({
+  size = 16,
+  strokeWidth = 1.75,
+}: {
+  size?: number;
+  strokeWidth?: number;
+}) {
   return (
     <svg
       width={size}
@@ -45,27 +51,32 @@ const links = [
 export function DeveloperCredits({
   className = "",
   compact = false,
+  darkSurface = false,
 }: {
   className?: string;
   compact?: boolean;
+  darkSurface?: boolean;
 }) {
   return (
     <div className={className}>
       {!compact ? (
         <div className="space-y-1">
-          <p className="text-sm text-[var(--muted)]">
-            Developed by <span className="text-[var(--ink)]">Adi Bin Sheraz</span>
+          <p className={darkSurface ? "text-[13px] text-white/75" : "text-[13px] text-[var(--muted)]"}>
+            Developed by{" "}
+            <span className={darkSurface ? "font-medium text-white" : "font-medium text-[var(--ink)]"}>
+              Adi Bin Sheraz
+            </span>
           </p>
-          <p className="text-xs text-[var(--muted)]/80">
-            © {new Date().getFullYear()} Kips College G-9. All Rights Reserved. Protected under international copyright & software protection laws.
+          <p className={darkSurface ? "text-[13px] text-white/60" : "text-[13px] text-[var(--muted)]"}>
+            &copy; {new Date().getFullYear()} Kips College G-9. All Rights Reserved. Protected under international copyright &amp; software protection laws.
           </p>
         </div>
       ) : (
-        <p className="text-center text-xs text-[var(--muted)]">
-          © {new Date().getFullYear()} Kips College G-9. All Rights Reserved.
+        <p className={darkSurface ? "text-center text-[13px] text-white/65" : "text-center text-[13px] text-[var(--muted)]"}>
+          &copy; {new Date().getFullYear()} Kips College G-9. All Rights Reserved.
         </p>
       )}
-      <div className={`flex items-center gap-2 ${compact ? "justify-center mt-2" : "mt-3"}`}>
+      <div className={`flex items-center gap-2 ${compact ? "mt-2.5 justify-center" : "mt-3"}`}>
         {links.map(({ href, label, icon: Icon }) => (
           <a
             key={href}
@@ -74,7 +85,11 @@ export function DeveloperCredits({
             rel={href.startsWith("mailto:") ? undefined : "noreferrer"}
             aria-label={label}
             title={label}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            className={
+              darkSurface
+                ? "inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-white/15 bg-white/5 text-white/75 transition-colors duration-150 hover:border-white/35 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                : "inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition-colors duration-150 hover:border-[var(--brand)] hover:text-[var(--brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+            }
           >
             <Icon size={16} strokeWidth={1.75} />
           </a>

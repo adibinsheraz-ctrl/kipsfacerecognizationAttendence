@@ -3,13 +3,12 @@
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Upload, Camera, CheckCircle2, User, Crop } from "lucide-react";
+import { ArrowLeft, Upload, User, Crop } from "lucide-react";
 import { Viewfinder } from "@/components/face/Viewfinder";
-import { Button, Input, Label, Select } from "@/components/ui/primitives";
+import { Button, Card, Input, Label, Select } from "@/components/ui/primitives";
 import { PhotoCropModal } from "@/components/ui/PhotoCropModal";
 import {
   captureThumbnail,
-  compressImageFile,
   descriptorToArray,
   useCamera,
   useFaceEngine,
@@ -19,8 +18,8 @@ const ANGLES = [
   "Look straight at the camera",
   "Turn slightly left",
   "Turn slightly right",
-  "Tilt chin up a little",
-  "Neutral face, good lighting",
+  "Tilt chin up slightly",
+  "Neutral expression",
 ];
 
 type HierarchyDept = {
@@ -44,7 +43,6 @@ export default function EnrollPersonPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Photo Cropper State
   const [isCropperOpen, setIsCropperOpen] = useState(false);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [faceBox, setFaceBox] = useState<{
@@ -53,8 +51,10 @@ export default function EnrollPersonPage() {
     width: number;
     height: number;
   } | null>(null);
+  const [videoSize, setVideoSize] = useState<{ width: number; height: number } | null>(
+    null
+  );
 
-  // Hierarchy selection state
   const [hierarchy, setHierarchy] = useState<HierarchyDept[]>([]);
   const [selectedDeptId, setSelectedDeptId] = useState("");
   const [selectedCourseId, setSelectedCourseId] = useState("");
@@ -66,11 +66,12 @@ export default function EnrollPersonPage() {
     role: "student",
   });
 
-  // Load academic hierarchy for dropdowns
   useEffect(() => {
+    let cancelled = false;
     fetch("/api/academics/hierarchy")
       .then((r) => r.json())
       .then((d) => {
+        if (cancelled) return;
         if (d.departments && d.departments.length > 0) {
           setHierarchy(d.departments);
           const firstDept = d.departments[0];
@@ -85,9 +86,12 @@ export default function EnrollPersonPage() {
         }
       })
       .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Sync course when dept changes
   function onDeptChange(deptId: string) {
     setSelectedDeptId(deptId);
     const dept = hierarchy.find((d) => d.id === deptId);
@@ -104,7 +108,6 @@ export default function EnrollPersonPage() {
     }
   }
 
-  // Sync class when course changes
   function onCourseChange(courseId: string) {
     setSelectedCourseId(courseId);
     const dept = hierarchy.find((d) => d.id === selectedDeptId);
@@ -121,17 +124,20 @@ export default function EnrollPersonPage() {
     return () => stop();
   }, [start, stop]);
 
-  // Live face guide while enrolling
   useEffect(() => {
     if (!ready || !active) return;
     let cancelled = false;
     let timer: number;
     const loop = async () => {
-      if (cancelled || !videoRef.current) {
+      const video = videoRef.current;
+      if (cancelled || !video) {
         timer = window.setTimeout(loop, 200);
         return;
       }
-      const d = await detect(videoRef.current);
+      if (video.videoWidth > 0 && video.videoHeight > 0) {
+        setVideoSize({ width: video.videoWidth, height: video.videoHeight });
+      }
+      const d = await detect(video);
       if (!cancelled) setFaceBox(d?.box ?? null);
       timer = window.setTimeout(loop, 180);
     };
@@ -154,7 +160,7 @@ export default function EnrollPersonPage() {
         await new Promise((r) => setTimeout(r, 120));
       }
       if (!detection) {
-        setError("No face detected. Center your face in good light and try again.");
+        setError("No face detected. Center the face in steady light and try again.");
         return;
       }
       const next = [...descriptors, descriptorToArray(detection.descriptor)];
@@ -192,7 +198,7 @@ export default function EnrollPersonPage() {
       return;
     }
     if (!selectedClassId) {
-      setError("Please select a valid class for this person.");
+      setError("Select a class for this student or staff member.");
       return;
     }
 
@@ -226,7 +232,7 @@ export default function EnrollPersonPage() {
       router.push("/admin/people");
       router.refresh();
     } catch {
-      setError("Could not save enrollment");
+      setError("Could not save student record.");
     } finally {
       setSaving(false);
     }
@@ -239,21 +245,24 @@ export default function EnrollPersonPage() {
   const currentClassList = currentCourseObj?.classes || [];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 animate-rise">
-      <div>
-        <Link href="/admin/people" className="text-sm text-[var(--muted)] hover:text-[var(--ink)]">
-          ← People
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="border-b border-[var(--border)] pb-5">
+        <Link
+          href="/admin/people"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+        >
+          <ArrowLeft size={15} strokeWidth={1.75} />
+          Back to People
         </Link>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight">
-          Enroll person
+        <h1 className="mt-2 font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--ink)] sm:text-[36px]">
+          Add Student
         </h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Capture 3 to 5 angles. We store encrypted face embeddings, not raw gallery photos.
+        <p className="mt-1 text-[15px] text-[var(--muted)]">
+          Capture 3 to 5 face angles and assign the academic class.
         </p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        {/* Camera & Vector Scanning View */}
         <div>
           <Viewfinder
             videoRef={setVideoRef}
@@ -263,30 +272,23 @@ export default function EnrollPersonPage() {
               modelError ||
               (faceBox
                 ? ANGLES[Math.min(step, ANGLES.length - 1)]
-                : "Center your face. The box means you are ready")
+                : "Looking for a face")
             }
             faceBox={faceBox}
-            videoSize={
-              videoRef.current && videoRef.current.videoWidth
-                ? {
-                    width: videoRef.current.videoWidth,
-                    height: videoRef.current.videoHeight,
-                  }
-                : null
-            }
+            videoSize={videoSize}
             loading={!ready || !active}
           />
 
           <div className="mt-4 flex items-center justify-between gap-3">
-            <p className="text-sm text-[var(--muted)]">
-              Captured <span className="font-medium text-[var(--ink)]">{descriptors.length}</span> / 5
+            <p className="text-[15px] text-[var(--muted)] tabular-nums">
+              Captured <span className="font-semibold text-[var(--ink)]">{descriptors.length}</span> / 5
             </p>
             <Button
               onClick={captureAngle}
               loading={capturing}
               disabled={!ready || descriptors.length >= 5}
             >
-              Capture angle
+              Capture Angle
             </Button>
           </div>
 
@@ -294,22 +296,21 @@ export default function EnrollPersonPage() {
             {ANGLES.map((_, i) => (
               <div
                 key={i}
-                className={`h-1.5 flex-1 rounded-full ${
-                  i < descriptors.length ? "bg-[var(--accent)]" : "bg-[var(--surface-muted)]"
+                className={`h-1.5 flex-1 rounded-[4px] ${
+                  i < descriptors.length ? "bg-[var(--brand)]" : "bg-[var(--border)]"
                 }`}
               />
             ))}
           </div>
 
-          {/* Reference Photo Box */}
-          <div className="mt-6 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)]">
-            <div className="flex items-center justify-between">
+          <Card className="mt-6 p-4">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-medium text-[var(--ink)]">
-                  Reference Photo (Display-only)
+                <p className="text-[15px] font-medium text-[var(--ink)]">
+                  Reference Photo
                 </p>
-                <p className="text-xs text-[var(--muted)]">
-                  Compressed thumbnail (~3-5 KB). Never used in face recognition matching.
+                <p className="text-[13px] text-[var(--muted)]">
+                  Shown on rosters and scan results.
                 </p>
               </div>
               <label className="cursor-pointer">
@@ -319,177 +320,176 @@ export default function EnrollPersonPage() {
                   onChange={handlePhotoUpload}
                   className="hidden"
                 />
-                <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface-muted)]/60 px-2.5 py-1 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)] transition-colors">
-                  <Upload size={13} />
+                <span className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ink)] hover:bg-[var(--surface-hover)]">
+                  <Upload size={14} strokeWidth={1.75} />
                   Upload
                 </span>
               </label>
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="mt-3.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 {thumbnail ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={thumbnail}
                     alt="Reference thumbnail"
-                    className="h-14 w-14 rounded-full object-cover border-2 border-[var(--accent)] shadow-xs"
+                    className="h-12 w-12 rounded-full border border-[var(--border)] object-cover"
                   />
                 ) : (
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--muted)] border border-[var(--border)]">
-                    <User size={24} />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] text-[var(--muted)]">
+                    <User size={20} strokeWidth={1.75} />
                   </div>
                 )}
-                <div className="text-xs text-[var(--muted)]">
-                  {thumbnail ? (
-                    <span className="flex items-center gap-1 text-[var(--success)] font-medium">
-                      <CheckCircle2 size={14} /> Photo ready
-                    </span>
-                  ) : (
-                    <span>Will be snapped upon first face capture</span>
-                  )}
-                </div>
+                <p className="text-[13px] text-[var(--muted)]">
+                  {thumbnail ? "Photo ready" : "Captured automatically on first angle"}
+                </p>
               </div>
 
-              {thumbnail && (
-                <button
-                  type="button"
-                  onClick={openCropForCurrentPhoto}
-                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface-muted)]/60 px-2.5 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-muted)] transition-colors"
-                  title="Crop, zoom or center profile photo"
-                >
-                  <Crop size={13} />
-                  <span>Crop / Zoom</span>
-                </button>
-              )}
+              {thumbnail ? (
+                <Button type="button" size="sm" variant="secondary" onClick={openCropForCurrentPhoto}>
+                  <Crop size={14} strokeWidth={1.75} />
+                  Crop Photo
+                </Button>
+              ) : null}
             </div>
-          </div>
+          </Card>
         </div>
 
-        {/* Enrollment Form */}
-        <form
-          onSubmit={onSubmit}
-          className="space-y-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-sm)]"
-        >
-          <div>
-            <Label htmlFor="name">Full name</Label>
-            <Input
-              id="name"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. Muhammad Ali"
-              required
-            />
-          </div>
-          <div>
-            <Label htmlFor="roll">Roll / ID number</Label>
-            <Input
-              id="roll"
-              value={form.rollNumber}
-              onChange={(e) => setForm({ ...form, rollNumber: e.target.value })}
-              placeholder="e.g. 2026-CS-042"
-              required
-            />
-          </div>
-
-          {/* Academic Structure Cascading Dropdowns */}
-          <div className="space-y-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface-muted)]/30 p-3.5">
-            <p className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider">
-              Academic Assignment
-            </p>
-
+        <Card className="p-6">
+          <form onSubmit={onSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="dept">Department</Label>
-              <Select
-                id="dept"
-                value={selectedDeptId}
-                onChange={(e) => onDeptChange(e.target.value)}
+              <Label htmlFor="name">Full Name</Label>
+              <Input
+                id="name"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="e.g. Muhammad Ali"
                 required
-              >
-                {hierarchy.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </Select>
+              />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="course">Course</Label>
-                <Select
-                  id="course"
-                  value={selectedCourseId}
-                  onChange={(e) => onCourseChange(e.target.value)}
-                  required
-                >
-                  {currentCourseList.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
+            <div>
+              <Label htmlFor="roll">Roll / ID Number</Label>
+              <Input
+                id="roll"
+                value={form.rollNumber}
+                onChange={(e) => setForm({ ...form, rollNumber: e.target.value })}
+                placeholder="e.g. 2026-CS-042"
+                required
+              />
+            </div>
+
+            <div className="space-y-3 border-y border-[var(--border)] py-4">
+              <p className="text-[13px] font-semibold text-[var(--ink)]">
+                Academic Class
+              </p>
 
               <div>
-                <Label htmlFor="class">Class</Label>
+                <Label htmlFor="dept">Department</Label>
                 <Select
-                  id="class"
-                  value={selectedClassId}
-                  onChange={(e) => setSelectedClassId(e.target.value)}
+                  id="dept"
+                  value={selectedDeptId}
+                  onChange={(e) => onDeptChange(e.target.value)}
                   required
                 >
-                  {currentClassList.length === 0 ? (
-                    <option value="">No classes in this course</option>
+                  {hierarchy.length === 0 ? (
+                    <option value="">No departments found</option>
                   ) : (
-                    currentClassList.map((cl) => (
-                      <option key={cl.id} value={cl.id}>
-                        {cl.name}
+                    hierarchy.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
                       </option>
                     ))
                   )}
                 </Select>
               </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="course">Course</Label>
+                  <Select
+                    id="course"
+                    value={selectedCourseId}
+                    onChange={(e) => onCourseChange(e.target.value)}
+                    required
+                  >
+                    {currentCourseList.length === 0 ? (
+                      <option value="">No courses</option>
+                    ) : (
+                      currentCourseList.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))
+                    )}
+                  </Select>
+                </div>
+
+                <div>
+                  <Label htmlFor="class">Class</Label>
+                  <Select
+                    id="class"
+                    value={selectedClassId}
+                    onChange={(e) => setSelectedClassId(e.target.value)}
+                    required
+                  >
+                    {currentClassList.length === 0 ? (
+                      <option value="">No classes</option>
+                    ) : (
+                      currentClassList.map((cl) => (
+                        <option key={cl.id} value={cl.id}>
+                          {cl.name}
+                        </option>
+                      ))
+                    )}
+                  </Select>
+                </div>
+              </div>
+
+              {currentClassList.length === 0 ? (
+                <p className="text-[13px] text-[var(--late)]">
+                  Add a class under{" "}
+                  <Link href="/admin/classes" className="underline">
+                    Classes &amp; Depts
+                  </Link>{" "}
+                  before saving.
+                </p>
+              ) : null}
             </div>
 
-            {currentClassList.length === 0 ? (
-              <p className="text-xs text-[var(--warning)]">
-                Please add classes to this course under Classes & Depts first.
+            <div>
+              <Label htmlFor="role">Role</Label>
+              <Select
+                id="role"
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+              >
+                <option value="student">Student</option>
+                <option value="staff">Staff</option>
+              </Select>
+            </div>
+
+            {error ? <p className="text-[13px] text-[var(--absent)]">{error}</p> : null}
+
+            <Button
+              type="submit"
+              className="w-full"
+              size="lg"
+              loading={saving}
+              disabled={!enough || !selectedClassId}
+            >
+              Add Student
+            </Button>
+            {!enough ? (
+              <p className="text-center text-[13px] text-[var(--muted)]">
+                Capture at least 3 face angles to save.
               </p>
             ) : null}
-          </div>
-
-          <div>
-            <Label htmlFor="role">Role</Label>
-            <Select
-              id="role"
-              value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value })}
-            >
-              <option value="student">Student</option>
-              <option value="staff">Staff</option>
-            </Select>
-          </div>
-
-          {error ? <p className="text-sm text-[var(--danger)]">{error}</p> : null}
-
-          <Button
-            type="submit"
-            className="w-full"
-            loading={saving}
-            disabled={!enough || !selectedClassId}
-          >
-            Save enrollment
-          </Button>
-          {!enough ? (
-            <p className="text-center text-xs text-[var(--muted)]">
-              Capture at least 3 angles to enable save
-            </p>
-          ) : null}
-        </form>
+          </form>
+        </Card>
       </div>
 
-      {/* Interactive Photo Crop & Zoom Modal */}
       <PhotoCropModal
         open={isCropperOpen}
         imageSrc={cropImageSrc}

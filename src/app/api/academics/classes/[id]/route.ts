@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { startOfDay, endOfDay, subDays, subMonths, format } from "date-fns";
+import { subDays, subMonths, format } from "date-fns";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import {
+  DEFAULT_CAMPUS_TIMEZONE,
+  formatCampusDateKey,
+  getCampusDayBounds,
+} from "@/lib/timezone";
 
 const updateSchema = z.object({
   name: z.string().min(1).max(100).optional(),
@@ -19,53 +24,52 @@ export async function GET(req: Request, ctx: Ctx) {
   const { searchParams } = new URL(req.url);
   const timeframe = (searchParams.get("timeframe") || "weekly") as "weekly" | "monthly" | "yearly";
 
-  const cls = await prisma.class.findUnique({
-    where: { id },
-    include: {
-      course: {
-        include: {
-          department: true,
+  const [cls, settings] = await Promise.all([
+    prisma.class.findUnique({
+      where: { id },
+      include: {
+        course: { include: { department: true } },
+        people: {
+          where: { active: true },
+          select: {
+            id: true,
+            name: true,
+            rollNumber: true,
+            role: true,
+            thumbnail: true,
+            active: true,
+            createdAt: true,
+          },
+          orderBy: { rollNumber: "asc" },
         },
       },
-      people: {
-        where: { active: true },
-        select: {
-          id: true,
-          name: true,
-          rollNumber: true,
-          role: true,
-          thumbnail: true,
-          active: true,
-          createdAt: true,
-        },
-        orderBy: { rollNumber: "asc" },
-      },
-    },
-  });
+    }),
+    prisma.settings
+      .findUnique({ where: { id: "default" }, select: { timezone: true } })
+      .catch(() => null),
+  ]);
 
   if (!cls) {
     return NextResponse.json({ error: "Class not found" }, { status: 404 });
   }
 
+  const timezone = settings?.timezone || DEFAULT_CAMPUS_TIMEZONE;
   const now = new Date();
-  let startDate: Date;
-  if (timeframe === "monthly") {
-    startDate = startOfDay(subDays(now, 29));
-  } else if (timeframe === "yearly") {
-    startDate = startOfDay(subDays(now, 364));
-  } else {
-    // weekly
-    startDate = startOfDay(subDays(now, 6));
-  }
-  const endDate = endOfDay(now);
+  const todayBounds = getCampusDayBounds(now, timezone);
+
+  const startDate =
+    timeframe === "monthly"
+      ? getCampusDayBounds(subDays(now, 29), timezone).start
+      : timeframe === "yearly"
+      ? getCampusDayBounds(subDays(now, 364), timezone).start
+      : getCampusDayBounds(subDays(now, 6), timezone).start;
 
   const studentIds = cls.people.map((p) => p.id);
 
-  // Get all attendance logs for students of this class within timeframe
   const logs = await prisma.attendance.findMany({
     where: {
       personId: { in: studentIds },
-      markedAt: { gte: startDate, lte: endDate },
+      markedAt: { gte: startDate, lte: todayBounds.end },
     },
     select: {
       id: true,
@@ -76,28 +80,24 @@ export async function GET(req: Request, ctx: Ctx) {
     orderBy: { markedAt: "asc" },
   });
 
-  // Calculate distinct active session dates for this class
   const classSessionDates = new Set<string>();
-  logs.forEach((log) => {
-    classSessionDates.add(format(new Date(log.markedAt), "yyyy-MM-dd"));
-  });
-  const totalSessions = classSessionDates.size;
-
-  // Student specific attendance mapping
   const studentDaysMap = new Map<string, Set<string>>();
   studentIds.forEach((sid) => studentDaysMap.set(sid, new Set()));
 
-  logs.forEach((log) => {
-    const day = format(new Date(log.markedAt), "yyyy-MM-dd");
-    studentDaysMap.get(log.personId)?.add(day);
-  });
+  for (const log of logs) {
+    const dayKey = formatCampusDateKey(new Date(log.markedAt), timezone);
+    classSessionDates.add(dayKey);
+    if (log.status === "present" || log.status === "late") {
+      studentDaysMap.get(log.personId)?.add(dayKey);
+    }
+  }
+
+  const totalSessions = classSessionDates.size;
 
   const studentsWithStats = cls.people.map((person) => {
     const attendedDays = studentDaysMap.get(person.id)?.size || 0;
     const percentage =
-      totalSessions > 0
-        ? Math.round((attendedDays / totalSessions) * 100)
-        : 100;
+      totalSessions > 0 ? Math.round((attendedDays / totalSessions) * 100) : 100;
 
     return {
       ...person,
@@ -107,7 +107,6 @@ export async function GET(req: Request, ctx: Ctx) {
     };
   });
 
-  // Calculate overall class average attendance percentage
   const totalPossible = cls.people.length * totalSessions;
   let totalAttendedMarks = 0;
   studentDaysMap.forEach((days) => {
@@ -116,15 +115,15 @@ export async function GET(req: Request, ctx: Ctx) {
   const classAverageRate =
     totalPossible > 0 ? Math.round((totalAttendedMarks / totalPossible) * 100) : 100;
 
-  // Build trend chart data
+  const attendedLogs = logs.filter((l) => l.status === "present" || l.status === "late");
   const trend: Array<{ label: string; count: number; date: string }> = [];
 
   if (timeframe === "weekly") {
     for (let i = 6; i >= 0; i--) {
       const day = subDays(now, i);
-      const dayStr = format(day, "yyyy-MM-dd");
-      const count = logs.filter(
-        (l) => format(new Date(l.markedAt), "yyyy-MM-dd") === dayStr
+      const dayStr = formatCampusDateKey(day, timezone);
+      const count = attendedLogs.filter(
+        (l) => formatCampusDateKey(new Date(l.markedAt), timezone) === dayStr
       ).length;
       trend.push({
         label: format(day, "EEE (MMM d)"),
@@ -133,12 +132,11 @@ export async function GET(req: Request, ctx: Ctx) {
       });
     }
   } else if (timeframe === "monthly") {
-    // 30 days grouped
     for (let i = 29; i >= 0; i--) {
       const day = subDays(now, i);
-      const dayStr = format(day, "yyyy-MM-dd");
-      const count = logs.filter(
-        (l) => format(new Date(l.markedAt), "yyyy-MM-dd") === dayStr
+      const dayStr = formatCampusDateKey(day, timezone);
+      const count = attendedLogs.filter(
+        (l) => formatCampusDateKey(new Date(l.markedAt), timezone) === dayStr
       ).length;
       trend.push({
         label: format(day, "MMM d"),
@@ -147,12 +145,11 @@ export async function GET(req: Request, ctx: Ctx) {
       });
     }
   } else {
-    // Yearly: 12 months
     for (let i = 11; i >= 0; i--) {
       const m = subMonths(now, i);
-      const monthStr = format(m, "yyyy-MM");
-      const count = logs.filter(
-        (l) => format(new Date(l.markedAt), "yyyy-MM") === monthStr
+      const monthStr = formatCampusDateKey(m, timezone).slice(0, 7);
+      const count = attendedLogs.filter(
+        (l) => formatCampusDateKey(new Date(l.markedAt), timezone).slice(0, 7) === monthStr
       ).length;
       trend.push({
         label: format(m, "MMM yyyy"),
@@ -192,15 +189,10 @@ export async function PATCH(req: Request, ctx: Ctx) {
         ...(body.courseId ? { courseId: body.courseId } : {}),
       },
       include: {
-        course: {
-          include: {
-            department: true,
-          },
-        },
+        course: { include: { department: true } },
       },
     });
 
-    // Also update any denormalized className on people
     if (body.name) {
       await prisma.person.updateMany({
         where: { classId: id },
@@ -224,15 +216,12 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
 
   try {
-    // Unlink people before deleting class so student data is preserved
     await prisma.person.updateMany({
       where: { classId: id },
       data: { classId: null },
     });
 
-    await prisma.class.delete({
-      where: { id },
-    });
+    await prisma.class.delete({ where: { id } });
 
     return NextResponse.json({ ok: true });
   } catch (error) {

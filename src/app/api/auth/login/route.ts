@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     "127.0.0.1";
 
   // 1. Check if IP is currently locked out from brute-force attempts
-  const lockoutStatus = checkLoginLockout(ip);
+  const lockoutStatus = await checkLoginLockout(ip);
   if (lockoutStatus.isLocked) {
     return NextResponse.json(
       {

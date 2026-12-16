@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { sanitizeText } from "@/lib/sanitize";
 
 export async function GET(req: Request) {
   const admin = await requireAdmin();
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
   const department = searchParams.get("department");
   const className = searchParams.get("class");
   const personId = searchParams.get("personId");
+  const status = searchParams.get("status");
   const q = searchParams.get("q");
 
   const logs = await prisma.attendance.findMany({
@@ -26,19 +28,28 @@ export async function GET(req: Request) {
           }
         : {}),
       ...(personId ? { personId } : {}),
+      ...(status ? { status } : {}),
       person: {
-        ...(department ? { department: { contains: department, mode: "insensitive" as const } } : {}),
-        ...(className ? { className: { contains: className, mode: "insensitive" as const } } : {}),
+        ...(department
+          ? { department: { contains: department, mode: "insensitive" as const } }
+          : {}),
+        ...(className
+          ? { className: { contains: className, mode: "insensitive" as const } }
+          : {}),
         ...(q && q.trim().split(/\s+/).filter(Boolean).length > 0
           ? {
-              AND: q.trim().split(/\s+/).filter(Boolean).map((token) => ({
-                OR: [
-                  { name: { contains: token, mode: "insensitive" as const } },
-                  { rollNumber: { contains: token, mode: "insensitive" as const } },
-                  { department: { contains: token, mode: "insensitive" as const } },
-                  { className: { contains: token, mode: "insensitive" as const } },
-                ],
-              })),
+              AND: q
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((token) => ({
+                  OR: [
+                    { name: { contains: token, mode: "insensitive" as const } },
+                    { rollNumber: { contains: token, mode: "insensitive" as const } },
+                    { department: { contains: token, mode: "insensitive" as const } },
+                    { className: { contains: token, mode: "insensitive" as const } },
+                  ],
+                })),
             }
           : {}),
       },
@@ -64,6 +75,7 @@ export async function GET(req: Request) {
 
 const manualSchema = z.object({
   personId: z.string().min(1),
+  status: z.enum(["present", "late", "absent"]).optional().default("present"),
   note: z.string().max(200).optional(),
 });
 
@@ -76,9 +88,10 @@ export async function POST(req: Request) {
     const attendance = await prisma.attendance.create({
       data: {
         personId: body.personId,
+        status: body.status,
         method: "manual",
         livenessPassed: true,
-        note: body.note || "Manual override by admin",
+        note: body.note ? sanitizeText(body.note) : "Manual entry by admin",
       },
       include: {
         person: {
