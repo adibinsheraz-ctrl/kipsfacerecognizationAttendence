@@ -22,7 +22,7 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
 export function SiteFooter() {
   return (
     <footer className="bg-[var(--brand)] text-white">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-8 pb-7 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className="text-[13px] text-white/80">KIPS College · G-9 Markaz, Islamabad</p>
         <DeveloperCredits darkSurface />
       </div>
