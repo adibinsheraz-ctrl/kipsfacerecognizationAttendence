@@ -7,6 +7,7 @@ import {
   Users,
   GraduationCap,
   ClipboardList,
+  BarChart3,
   Settings,
   LogOut,
   ScanFace,
@@ -20,6 +21,7 @@ const links = [
   { href: "/admin/classes", label: "Classes & Depts", icon: GraduationCap },
   { href: "/admin/people", label: "People", icon: Users },
   { href: "/admin/attendance", label: "Attendance", icon: ClipboardList },
+  { href: "/admin/reports", label: "Reports", icon: BarChart3 },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

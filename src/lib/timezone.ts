@@ -62,6 +62,17 @@ export function formatCampusDateKey(
   return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }
 
+/** Returns the campus-clock time as "hh:mm:ss AM/PM". */
+export function formatCampusTime(
+  date: Date,
+  timeZone: string = DEFAULT_CAMPUS_TIMEZONE
+): string {
+  const p = getCampusParts(date, timeZone);
+  const hour12 = p.hour % 12 === 0 ? 12 : p.hour % 12;
+  const ampm = p.hour >= 12 ? "PM" : "AM";
+  return `${String(hour12).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}:${String(p.second).padStart(2, "0")} ${ampm}`;
+}
+
 /** Returns exact UTC Date bounds [start, end] for the calendar day of `date` in `timeZone`. */
 export function getCampusDayBounds(
   date: Date = new Date(),

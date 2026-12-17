@@ -13,6 +13,7 @@ import {
   UNLOCK_MAX_FAILURES,
   UNLOCK_WINDOW_MS,
 } from "../src/lib/rate-limit";
+import { formatDateKeyLabel, ratePercent, standingFor } from "../src/lib/attendance-report";
 
 function makeVector(seed: number): number[] {
   return Array.from({ length: 128 }, (_, i) => (i === 0 ? seed : 0));
@@ -107,6 +108,17 @@ test("evaluateUnlockFailures locks after repeated failures and unlocks after the
   // After the window passes, the lock is gone
   const later = now + UNLOCK_WINDOW_MS + 1;
   assert.equal(evaluateUnlockFailures(failures, later).locked, false);
+});
+
+test("attendance report helpers give correct rates and standings", () => {
+  assert.equal(ratePercent(3, 4), 75);
+  assert.equal(ratePercent(0, 0), 0);
+  assert.equal(standingFor(90, true), "Excellent");
+  assert.equal(standingFor(80, true), "Satisfactory");
+  assert.equal(standingFor(60, true), "Attendance Warning");
+  assert.equal(standingFor(40, true), "Critical Shortage");
+  assert.equal(standingFor(0, false), "No Data");
+  assert.equal(formatDateKeyLabel("2026-12-17"), "17 Dec 2026");
 });
 
 test("campus timezone helpers handle midnight PKT vs UTC accurately", () => {

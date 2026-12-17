@@ -11,6 +11,7 @@ Face recognition attendance kiosk, student lookup portal, and academic operation
   - **Departments & Classes**: Full Department → Course → Class hierarchy, student transfers, printable class register (`Print Register`), and Excel/CSV class reports.
   - **People**: Multi-angle face enrollment, duplicate-face enrollment guard, reference photo cropper, and live search.
   - **Attendance & Daily Roll Call**: Scan log filtering, inline status edits (`Present` / `Late` / `Absent`), manual entry, and one-click **Mark Unmarked Absent**.
+  - **Reports**: Attendance rates for the **whole college**, a **department**, or a **class**. Click a department or class row to drill down. Download a styled **Excel report** (executive summary, KPI cards, breakdown, student roster, attendance logs) or CSV for any scope and timeframe.
   - **Settings**: Late cutoff time, campus timezone (`Asia/Karachi` default), match threshold, Kiosk Unlock PIN, Admin Password change, and full **Data Backup** download.
   - **Sign-In Activity**: Locked by default. The admin must enter the admin password to see it. Wrong passwords are rate limited (5 tries per 5 minutes) and logged.
 
@@ -74,6 +75,8 @@ npx tsc --noEmit
 - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/change-password` — admin session
 - `POST /api/attendance/mark` — kiosk face scan mark
 - `GET /api/attendance`, `POST /api/attendance/roll-call`, `GET /api/attendance/export` — attendance records and reports
+- `GET /api/attendance/report?scope=college|department|class&timeframe=weekly|monthly|yearly|all` — scoped attendance report (add `departmentId` or `classId`)
+- `GET /api/attendance/report/export?scope=...&format=xlsx|csv` — scoped Excel/CSV report download
 - `GET /api/portal/lookup` — public roll-number lookup
 - `GET/POST/PATCH/DELETE /api/people`, `/api/academics/...` — people and class hierarchy
 - `GET /api/stats` — dashboard overview data
