@@ -21,10 +21,15 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
 
 export function SiteFooter() {
   return (
-    <footer className="bg-[var(--brand)] text-white">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p className="text-[13px] text-white/80">KIPS College · G-9 Markaz, Islamabad</p>
-        <DeveloperCredits darkSurface />
+    <footer className="w-full bg-[var(--brand)] text-white">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-3 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left">
+        <p className="w-full min-w-0 break-words text-[12px] leading-snug text-white/80 sm:w-auto sm:text-[13px]">
+          KIPS College · G-9 Markaz, Islamabad
+        </p>
+        <DeveloperCredits
+          darkSurface
+          className="flex w-full min-w-0 flex-col items-center sm:w-auto sm:items-start"
+        />
       </div>
     </footer>
   );

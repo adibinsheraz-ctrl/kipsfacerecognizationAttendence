@@ -79,7 +79,7 @@ export function DeveloperCredits({
           </p>
         </div>
       )}
-      <div className={`flex items-center gap-2 ${compact ? "mt-2" : "mt-3"}`}>
+      <div className={`flex flex-wrap items-center justify-center gap-2 sm:justify-start ${compact ? "mt-2" : "mt-3"}`}>
         {links.map(({ href, label, icon: Icon }) => (
           <a
             key={href}
