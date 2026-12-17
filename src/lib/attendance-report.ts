@@ -22,7 +22,7 @@ const MONTHS = [
 /** Attendance rate as a whole percent. Zero sessions gives 0. */
 export function ratePercent(attended: number, total: number): number {
   if (total <= 0) return 0;
-  return Math.round((attended / total) * 100);
+  return Math.min(100, Math.max(0, Math.round((attended / total) * 100)));
 }
 
 /** Academic standing label for a rate and session count. */

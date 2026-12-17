@@ -1,5 +1,13 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import ExcelJS from "exceljs";
 import type { AttendanceReport, ReportLog } from "@/lib/attendance-report";
+
+const PERCENT_FMT = "0%";
+
+function percentValue(rate: number): number {
+  return Math.min(100, Math.max(0, rate)) / 100;
+}
 
 const C = {
   brand: "FF00447E",
@@ -90,9 +98,17 @@ function setBanner(
   cols: number,
   report: AttendanceReport,
   title: string,
-  subtitle: string
+  subtitle: string,
+  logoId: number | null
 ) {
   const last = colLetter(cols);
+
+  if (logoId != null) {
+    ws.addImage(logoId, {
+      tl: { col: cols - 0.75, row: 0.08 },
+      ext: { width: 44, height: 44 },
+    });
+  }
 
   ws.mergeCells(`A1:${last}1`);
   ws.mergeCells(`A2:${last}2`);
@@ -188,7 +204,7 @@ function metaPair(
   ws.getRow(row).height = 20;
 }
 
-function buildSummarySheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
+function buildSummarySheet(wb: ExcelJS.Workbook, report: AttendanceReport, logoId: number | null) {
   const cols = 8;
   const ws = wb.addWorksheet("Executive Summary");
   ws.columns = [
@@ -209,7 +225,8 @@ function buildSummarySheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
     cols,
     report,
     `OFFICIAL ATTENDANCE PERFORMANCE REPORT  ·  ${scopeWord}`,
-    `${report.scopeLabel}   ·   ${report.periodLabel}`
+    `${report.scopeLabel}   ·   ${report.periodLabel}`,
+    logoId
   );
 
   ws.getRow(4).height = 8;
@@ -311,7 +328,7 @@ function buildSummarySheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
         s.role.toUpperCase(),
         s.attendedDays,
         s.totalSessions,
-        s.percentage,
+        percentValue(s.percentage),
         s.standing,
       ];
       values.forEach((v, i) => {
@@ -331,7 +348,7 @@ function buildSummarySheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
         cell.border = thinBorder();
         cell.fill = fill((row - firstDataRow) % 2 === 0 ? C.white : C.softAlt);
         if (i === 6) {
-          cell.numFmt = '0"%"';
+          cell.numFmt = PERCENT_FMT;
           cell.fill = fill(tone.soft);
         }
         if (i === 7) cell.fill = fill(tone.soft);
@@ -357,7 +374,7 @@ function buildSummarySheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
         g.students,
         report.summary.totalSessions,
         g.attendedMarks,
-        g.percentage,
+        percentValue(g.percentage),
         g.standing,
       ];
       values.forEach((v, i) => {
@@ -377,7 +394,7 @@ function buildSummarySheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
         cell.border = thinBorder();
         cell.fill = fill((row - firstDataRow) % 2 === 0 ? C.white : C.softAlt);
         if (i === 6) {
-          cell.numFmt = '0"%"';
+          cell.numFmt = PERCENT_FMT;
           cell.fill = fill(tone.soft);
         }
         if (i === 7) cell.fill = fill(tone.soft);
@@ -401,7 +418,7 @@ function buildSummarySheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
         report.summary.enrolled,
         report.summary.totalSessions,
         report.summary.attendedMarks,
-        report.summary.attendanceRate,
+        percentValue(report.summary.attendanceRate),
         "Overall Standing",
       ];
       totalValues.forEach((v, i) => {
@@ -426,7 +443,7 @@ function buildSummarySheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
           right: { style: "thin", color: { argb: C.border } },
         };
         if (i === 6) {
-          cell.numFmt = '0"%"';
+          cell.numFmt = PERCENT_FMT;
           cell.fill = fill(overallTone.soft);
         }
       });
@@ -464,7 +481,7 @@ function buildSummarySheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
   setupPrint(ws, report, "Executive Summary");
 }
 
-function buildRosterSheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
+function buildRosterSheet(wb: ExcelJS.Workbook, report: AttendanceReport, logoId: number | null) {
   const cols = 9;
   const ws = wb.addWorksheet("Student Roster");
   ws.columns = [
@@ -484,7 +501,8 @@ function buildRosterSheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
     cols,
     report,
     "STUDENT ATTENDANCE ROSTER",
-    `${report.scopeLabel}   ·   ${report.periodLabel}`
+    `${report.scopeLabel}   ·   ${report.periodLabel}`,
+    logoId
   );
   ws.getRow(4).height = 8;
 
@@ -516,7 +534,7 @@ function buildRosterSheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
       s.className || "—",
       s.attendedDays,
       s.totalSessions,
-      s.percentage,
+      percentValue(s.percentage),
       s.standing,
     ];
     values.forEach((v, i) => {
@@ -536,7 +554,7 @@ function buildRosterSheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
       cell.border = thinBorder();
       cell.fill = fill((row - 6) % 2 === 0 ? C.white : C.softAlt);
       if (i === 7) {
-        cell.numFmt = '0"%"';
+        cell.numFmt = PERCENT_FMT;
         cell.fill = fill(tone.soft);
       }
       if (i === 8) cell.fill = fill(tone.soft);
@@ -561,7 +579,7 @@ function buildRosterSheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
   setupPrint(ws, report, "Student Roster");
 }
 
-function buildLogsSheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
+function buildLogsSheet(wb: ExcelJS.Workbook, report: AttendanceReport, logoId: number | null) {
   const cols = 11;
   const ws = wb.addWorksheet("Attendance Logs");
   ws.columns = [
@@ -583,7 +601,8 @@ function buildLogsSheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
     cols,
     report,
     "CHRONOLOGICAL ATTENDANCE LOGS",
-    `${report.scopeLabel}   ·   ${report.periodLabel}   ·   ${report.logs.length} records`
+    `${report.scopeLabel}   ·   ${report.periodLabel}   ·   ${report.logs.length} records`,
+    logoId
   );
   ws.getRow(4).height = 8;
 
@@ -618,7 +637,7 @@ function buildLogsSheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
       log.className || "—",
       log.status.toUpperCase(),
       log.method === "face" ? "Face Recognition Kiosk" : "Manual Entry",
-      log.confidence != null ? Math.round(log.confidence * 100) : "—",
+      log.confidence != null ? percentValue(log.confidence * 100) : "—",
       log.note || "—",
     ];
     values.forEach((v, i) => {
@@ -638,7 +657,7 @@ function buildLogsSheet(wb: ExcelJS.Workbook, report: AttendanceReport) {
       cell.border = thinBorder();
       cell.fill = fill((index - 1) % 2 === 0 ? C.white : C.softAlt);
       if (i === 7) cell.fill = fill(tone.soft);
-      if (i === 9 && typeof v === "number") cell.numFmt = '0"%"';
+      if (i === 9 && typeof v === "number") cell.numFmt = PERCENT_FMT;
     });
     ws.getRow(row).height = 19;
     row++;
@@ -671,9 +690,17 @@ export async function buildReportWorkbook(report: AttendanceReport): Promise<Buf
   wb.company = report.collegeName;
   wb.subject = report.periodLabel;
 
-  buildSummarySheet(wb, report);
-  buildRosterSheet(wb, report);
-  buildLogsSheet(wb, report);
+  let logoId: number | null = null;
+  try {
+    const logo = await readFile(path.join(process.cwd(), "public", "kips-logo.png"));
+    logoId = wb.addImage({ base64: logo.toString("base64"), extension: "png" });
+  } catch {
+    logoId = null;
+  }
+
+  buildSummarySheet(wb, report, logoId);
+  buildRosterSheet(wb, report, logoId);
+  buildLogsSheet(wb, report, logoId);
 
   const buffer = await wb.xlsx.writeBuffer();
   return Buffer.from(buffer);

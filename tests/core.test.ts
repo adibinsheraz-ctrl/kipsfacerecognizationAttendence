@@ -113,6 +113,8 @@ test("evaluateUnlockFailures locks after repeated failures and unlocks after the
 test("attendance report helpers give correct rates and standings", () => {
   assert.equal(ratePercent(3, 4), 75);
   assert.equal(ratePercent(0, 0), 0);
+  assert.equal(ratePercent(5, 4), 100);
+  assert.equal(ratePercent(-1, 4), 0);
   assert.equal(standingFor(90, true), "Excellent");
   assert.equal(standingFor(80, true), "Satisfactory");
   assert.equal(standingFor(60, true), "Attendance Warning");

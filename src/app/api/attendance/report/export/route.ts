@@ -13,11 +13,14 @@ function cleanFilePart(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "Report";
 }
 
-function buildCsv(report: AttendanceReport): string {
+function buildCsv(report: AttendanceReport, logoUrl: string): string {
   const lines: string[] = [];
   const row = (cells: Array<string | number | null | undefined>) =>
     lines.push(cells.map((c) => sanitizeCsvCell(c)).join(","));
 
+  row(["KIPS COLLEGE — OFFICIAL ATTENDANCE RECORD"]);
+  row(["KIPS Logo", logoUrl]);
+  row([]);
   row([report.collegeName.toUpperCase()]);
   row(["OFFICIAL ATTENDANCE PERFORMANCE REPORT"]);
   row(["Scope", report.scopeLabel]);
@@ -192,7 +195,11 @@ export async function GET(req: Request) {
   const fileBase = `KIPS_Attendance_${cleanFilePart(report.scopeName)}_${timeframe}`;
 
   if (formatType === "csv") {
-    return new NextResponse(buildCsv(report), {
+    const logoUrl = new URL(
+      "/kips-logo.png",
+      process.env.NEXT_PUBLIC_APP_URL || req.url
+    ).toString();
+    return new NextResponse("\uFEFF" + buildCsv(report, logoUrl), {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="${fileBase}.csv"`,

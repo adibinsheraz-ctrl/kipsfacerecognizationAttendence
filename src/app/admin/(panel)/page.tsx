@@ -254,11 +254,11 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 divide-y divide-[var(--border)] border-b border-[var(--border)] pb-6 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+      <dl className="hidden divide-y divide-[var(--border)] border-b border-[var(--border)] pb-6 sm:grid sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {summaryItems.map((item, idx) => (
           <div
             key={item.label}
-            className={`py-3 sm:py-1 ${idx > 0 ? "sm:pl-6" : ""} ${idx < 3 ? "sm:pr-6" : ""}`}
+            className={`py-1 ${idx > 0 ? "sm:pl-6" : ""} ${idx < 3 ? "sm:pr-6" : ""}`}
           >
             <dt className="text-[13px] font-medium text-[var(--muted)]">{item.label}</dt>
             <dd className="mt-1 text-[26px] font-semibold leading-none text-[var(--ink)] tabular-nums">
