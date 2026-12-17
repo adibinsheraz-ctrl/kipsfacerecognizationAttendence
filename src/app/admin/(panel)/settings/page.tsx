@@ -9,7 +9,6 @@ type Settings = {
   matchThreshold: number;
   cameraFacing: string;
   requireLiveness: boolean;
-  darkModeDefault: boolean;
   enableLateCutoff: boolean;
   lateCutoffTime: string;
   timezone: string;
@@ -76,7 +75,6 @@ export default function SettingsPage() {
         matchThreshold: settings.matchThreshold,
         cameraFacing: settings.cameraFacing,
         requireLiveness: settings.requireLiveness,
-        darkModeDefault: settings.darkModeDefault,
         enableLateCutoff: settings.enableLateCutoff,
         lateCutoffTime: settings.lateCutoffTime,
         timezone: settings.timezone,

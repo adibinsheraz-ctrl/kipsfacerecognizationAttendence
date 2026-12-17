@@ -10,7 +10,6 @@ function sanitizeSettings(s: {
   matchThreshold: number;
   cameraFacing: string;
   requireLiveness: boolean;
-  darkModeDefault: boolean;
   enableLateCutoff: boolean;
   lateCutoffTime: string;
   timezone: string;
@@ -23,7 +22,6 @@ function sanitizeSettings(s: {
       matchThreshold: 0.55,
       cameraFacing: "user",
       requireLiveness: true,
-      darkModeDefault: false,
       enableLateCutoff: true,
       lateCutoffTime: "08:30",
       timezone: DEFAULT_CAMPUS_TIMEZONE,
@@ -36,7 +34,6 @@ function sanitizeSettings(s: {
     matchThreshold: s.matchThreshold,
     cameraFacing: s.cameraFacing,
     requireLiveness: s.requireLiveness,
-    darkModeDefault: s.darkModeDefault,
     enableLateCutoff: s.enableLateCutoff,
     lateCutoffTime: s.lateCutoffTime,
     timezone: s.timezone,
@@ -57,7 +54,6 @@ const schema = z.object({
   matchThreshold: z.number().min(0.3).max(0.8).optional(),
   cameraFacing: z.enum(["user", "environment"]).optional(),
   requireLiveness: z.boolean().optional(),
-  darkModeDefault: z.boolean().optional(),
   enableLateCutoff: z.boolean().optional(),
   lateCutoffTime: z
     .string()
@@ -97,7 +93,6 @@ export async function PATCH(req: Request) {
         matchThreshold: fields.matchThreshold ?? 0.55,
         cameraFacing: fields.cameraFacing || "user",
         requireLiveness: fields.requireLiveness ?? true,
-        darkModeDefault: fields.darkModeDefault ?? false,
         enableLateCutoff: fields.enableLateCutoff ?? true,
         lateCutoffTime: fields.lateCutoffTime || "08:30",
         timezone: fields.timezone || DEFAULT_CAMPUS_TIMEZONE,
