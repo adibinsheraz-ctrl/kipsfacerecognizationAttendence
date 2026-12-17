@@ -96,6 +96,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/api/stats") ||
     pathname.startsWith("/api/security") ||
     pathname.startsWith("/api/attendance") ||
+    pathname === "/api/backup" ||
     pathname === "/api/auth/change-password";
 
   if (isAdminApi) {
@@ -131,6 +132,7 @@ export const config = {
     "/api/attendance",
     "/api/attendance/:path*",
     "/api/security/:path*",
+    "/api/backup",
     "/api/auth/change-password",
   ],
 };

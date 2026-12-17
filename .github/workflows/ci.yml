@@ -26,3 +26,11 @@ jobs:
       - run: npm run lint
 
       - run: npx tsc --noEmit
+
+      - name: Production build
+        run: npm run build
+        env:
+          DATABASE_URL: "postgresql://user:pass@localhost:5432/ci"
+          JWT_SECRET: "ci-only-secret-not-for-production-000000000000000000000000"
+          EMBEDDING_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+          NEXT_PUBLIC_APP_URL: "http://localhost:3000"

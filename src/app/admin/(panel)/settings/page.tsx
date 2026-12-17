@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { Button, Card, Input, Label, Select, Skeleton } from "@/components/ui/primitives";
 
 type Settings = {
@@ -22,6 +22,8 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [newKioskPin, setNewKioskPin] = useState("");
+  const [backupLoading, setBackupLoading] = useState(false);
+  const [backupError, setBackupError] = useState<string | null>(null);
 
   // Admin password change state
   const [currentPassword, setCurrentPassword] = useState("");
@@ -119,6 +121,28 @@ export default function SettingsPage() {
       }
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function downloadBackup() {
+    setBackupError(null);
+    setBackupLoading(true);
+    try {
+      const res = await fetch("/api/backup");
+      if (!res.ok) throw new Error("Backup failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `kips-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setBackupError("Could not download backup.");
+    } finally {
+      setBackupLoading(false);
     }
   }
 
@@ -388,6 +412,28 @@ export default function SettingsPage() {
             Update Password
           </Button>
         </form>
+      </Card>
+
+      {/* Full Data Backup */}
+      <Card className="p-6">
+        <h2 className="text-[16px] font-semibold text-[var(--ink)]">
+          Data Backup
+        </h2>
+        <p className="mt-1 text-[13px] text-[var(--muted)]">
+          Download all data as a JSON file: people, encrypted face data, classes, attendance, and settings. Keep the file private.
+        </p>
+        <Button
+          variant="secondary"
+          className="mt-4"
+          loading={backupLoading}
+          onClick={() => void downloadBackup()}
+        >
+          <Download size={15} strokeWidth={1.75} />
+          Download Backup
+        </Button>
+        {backupError ? (
+          <p className="mt-2 text-[13px] text-[var(--absent)]">{backupError}</p>
+        ) : null}
       </Card>
 
     </div>

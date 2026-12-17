@@ -11,7 +11,8 @@ Face recognition attendance kiosk, student lookup portal, and academic operation
   - **Departments & Classes**: Full Department → Course → Class hierarchy, student transfers, printable class register (`Print Register`), and Excel/CSV class reports.
   - **People**: Multi-angle face enrollment, duplicate-face enrollment guard, reference photo cropper, and live search.
   - **Attendance & Daily Roll Call**: Scan log filtering, inline status edits (`Present` / `Late` / `Absent`), manual entry, and one-click **Mark Unmarked Absent**.
-  - **Settings**: Late cutoff time, campus timezone (`Asia/Karachi` default), match threshold, Kiosk Unlock PIN, and Admin Password change.
+  - **Settings**: Late cutoff time, campus timezone (`Asia/Karachi` default), match threshold, Kiosk Unlock PIN, Admin Password change, and full **Data Backup** download.
+  - **Sign-In Activity**: Locked by default. The admin must enter the admin password to see it. Wrong passwords are rate limited (5 tries per 5 minutes) and logged.
 
 ## Architecture & Stack
 
@@ -25,7 +26,7 @@ Face recognition attendance kiosk, student lookup portal, and academic operation
 ```bash
 npm install
 npx prisma generate
-npx prisma db push
+npm run db:migrate   # applies prisma/migrations (use `npx prisma db push` for quick local setup)
 npm run db:seed
 npm run dev
 ```
@@ -46,9 +47,9 @@ npx tsc --noEmit
    - `EMBEDDING_KEY` (cryptographically random 64-char hex AES-256 key)
    - `NEXT_PUBLIC_APP_URL` (canonical HTTPS origin)
    - Optional for initial seeding: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`
-2. Push schema and seed initial data:
+2. Apply migrations and seed initial data:
    ```bash
-   npx prisma db push
+   npm run db:migrate
    npm run db:seed
    ```
 3. Build and run:
@@ -57,6 +58,27 @@ npx tsc --noEmit
    npm run start
    ```
 4. Health check: `GET /api/health` returns `200 OK` when PostgreSQL is reachable.
+
+## Backup and Restore
+
+- **Download backup**: In Admin → Settings, click **Download Backup** (or call `GET /api/backup` as an admin). The JSON file contains all people, encrypted face data, classes, attendance, settings, and logs. Keep it private.
+- **Restore backup** (replaces all current data):
+  ```bash
+  npm run db:restore -- path/to/kips-backup-YYYY-MM-DD.json
+  ```
+  The same `EMBEDDING_KEY` is needed to read restored face data.
+
+## API Overview
+
+- `GET /api/health` — database health check
+- `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/change-password` — admin session
+- `POST /api/attendance/mark` — kiosk face scan mark
+- `GET /api/attendance`, `POST /api/attendance/roll-call`, `GET /api/attendance/export` — attendance records and reports
+- `GET /api/portal/lookup` — public roll-number lookup
+- `GET/POST/PATCH/DELETE /api/people`, `/api/academics/...` — people and class hierarchy
+- `GET /api/stats` — dashboard overview data
+- `GET /api/security/logs` — failed sign-in count only; `POST /api/security/logs` with `{ password }` — unlock and read sign-in activity
+- `GET /api/backup` — full JSON backup (admin only)
 
 ## Credit
 
