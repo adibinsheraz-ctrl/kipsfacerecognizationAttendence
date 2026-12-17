@@ -200,7 +200,7 @@ export default function ClassDetailPage({
         </nav>
 
         <div className="mt-2.5 flex flex-wrap items-end justify-between gap-4">
-          <h1 className="font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--ink)] sm:text-[36px]">
+          <h1 className="text-[22px] font-semibold leading-snug text-[var(--ink)]">
             {data ? data.name : "Loading class…"}
           </h1>
 
@@ -276,19 +276,19 @@ export default function ClassDetailPage({
         <dl className="grid grid-cols-3 divide-x divide-[var(--border)] border-y border-[var(--border)] py-4">
           <div className="pr-4">
             <dt className="text-[13px] text-[var(--muted)]">Class average</dt>
-            <dd className="mt-1 font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)] tabular-nums">
+            <dd className="mt-1 text-[26px] font-semibold leading-none text-[var(--ink)] tabular-nums">
               {data.averageAttendanceRate}%
             </dd>
           </div>
           <div className="px-4">
             <dt className="text-[13px] text-[var(--muted)]">Enrolled students</dt>
-            <dd className="mt-1 font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)] tabular-nums">
+            <dd className="mt-1 text-[26px] font-semibold leading-none text-[var(--ink)] tabular-nums">
               {data.enrolledCount}
             </dd>
           </div>
           <div className="pl-4">
             <dt className="text-[13px] text-[var(--muted)]">Sessions held</dt>
-            <dd className="mt-1 font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)] tabular-nums">
+            <dd className="mt-1 text-[26px] font-semibold leading-none text-[var(--ink)] tabular-nums">
               {data.totalSessions}
             </dd>
           </div>
@@ -298,7 +298,7 @@ export default function ClassDetailPage({
       {/* Attendance Chart */}
       {data && data.trend.length > 0 ? (
         <section>
-          <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+          <h2 className="text-[16px] font-semibold text-[var(--ink)]">
             Attendance Trend
           </h2>
           <Card className="mt-3 p-4">
@@ -346,7 +346,7 @@ export default function ClassDetailPage({
       {/* Student Roster */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+          <h2 className="text-[16px] font-semibold text-[var(--ink)]">
             Students
           </h2>
 

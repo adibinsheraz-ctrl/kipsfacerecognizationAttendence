@@ -3,7 +3,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button, Card, Input, Label, Select, Skeleton } from "@/components/ui/primitives";
-import { DeveloperCredits } from "@/components/DeveloperCredits";
 
 type Settings = {
   collegeName: string;
@@ -180,7 +179,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-xl space-y-8">
       <div className="border-b border-[var(--border)] pb-5">
-        <h1 className="font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--ink)] sm:text-[36px]">
+        <h1 className="text-[22px] font-semibold leading-snug text-[var(--ink)]">
           Settings
         </h1>
         <p className="mt-1 text-[15px] text-[var(--muted)]">
@@ -335,7 +334,7 @@ export default function SettingsPage() {
 
       {/* Change Admin Password */}
       <Card className="p-6">
-        <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+        <h2 className="text-[16px] font-semibold text-[var(--ink)]">
           Change Admin Password
         </h2>
         <p className="mt-1 text-[13px] text-[var(--muted)]">
@@ -391,18 +390,6 @@ export default function SettingsPage() {
         </form>
       </Card>
 
-      <section className="border-t border-[var(--border)] pt-6 text-[15px] text-[var(--muted)]">
-        <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
-          About
-        </h2>
-        <p className="mt-2 leading-relaxed">
-          Face embeddings are encrypted at rest. Attendance matching uses only the live
-          face scan and blink check.
-        </p>
-        <div className="mt-4">
-          <DeveloperCredits />
-        </div>
-      </section>
     </div>
   );
 }

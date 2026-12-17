@@ -453,19 +453,14 @@ export default function KioskPage() {
   const viewfinderStatus = status === "confirm" ? "scanning" : status;
 
   return (
-    <div className="min-h-screen bg-[var(--kiosk-bg)] text-white">
-      <div className="mx-auto flex min-h-screen max-w-3xl flex-col px-5 py-6 sm:px-8">
-        <header className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
-          <div className="flex items-center gap-3">
-            <BrandMark size={34} />
-            <div>
-              <p className="font-[family-name:var(--font-display)] text-[18px] font-semibold tracking-tight text-white">
-                {collegeName}
-              </p>
-              <p className="text-[13px] text-white/65">
-                Attendance Kiosk{kioskLocked ? " (Locked)" : ""}
-              </p>
-            </div>
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
+      <div className="mx-auto flex min-h-screen max-w-3xl flex-col px-4 py-4 sm:px-6">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-white px-3 py-3 sm:rounded-t-[12px] sm:border sm:border-b-0">
+          <div className="min-w-0">
+            <BrandMark size={26} />
+            <p className="mt-1 text-[13px] text-[var(--muted)]">
+              {kioskLocked ? "Kiosk locked" : collegeName}
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -474,7 +469,7 @@ export default function KioskPage() {
               onClick={() => setSoundEnabled((v) => !v)}
               title={soundEnabled ? "Mute kiosk tones" : "Enable kiosk tones"}
               aria-label={soundEnabled ? "Mute kiosk tones" : "Enable kiosk tones"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-white/15 bg-white/5 text-white/85 transition-colors duration-150 hover:border-white/30 hover:text-white cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-white text-[var(--ink)] transition-colors duration-150 hover:border-[var(--brand)] cursor-pointer"
             >
               {soundEnabled ? (
                 <Volume2 size={15} strokeWidth={1.75} />
@@ -491,7 +486,7 @@ export default function KioskPage() {
                     setCameraFacing((prev) => (prev === "user" ? "environment" : "user"))
                   }
                   title={`Switch camera (${cameraFacing === "user" ? "Front" : "Rear"})`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-white/15 bg-white/5 px-3 text-[13px] font-medium text-white/85 transition-colors duration-150 hover:border-white/30 hover:text-white cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-white px-3 text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:border-[var(--brand)] cursor-pointer"
                 >
                   <SwitchCamera size={15} strokeWidth={1.75} />
                   <span className="hidden sm:inline">
@@ -502,14 +497,14 @@ export default function KioskPage() {
                   type="button"
                   onClick={() => void lockToKioskMode()}
                   title="Lock screen to kiosk-only mode"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-white/15 bg-white/5 px-3 text-[13px] font-medium text-white/85 transition-colors duration-150 hover:border-white/30 hover:text-white cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-white px-3 text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:border-[var(--brand)] cursor-pointer"
                 >
                   <Lock size={14} strokeWidth={1.75} />
                   <span className="hidden sm:inline">Lock Kiosk</span>
                 </button>
                 <Link
                   href="/admin"
-                  className="inline-flex h-9 items-center rounded-[8px] border border-white/15 bg-white/5 px-3 text-[13px] font-medium text-white/85 transition-colors duration-150 hover:border-white/30 hover:text-white"
+                  className="inline-flex h-9 items-center rounded-[8px] border border-[var(--border)] bg-white px-3 text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:border-[var(--brand)]"
                 >
                   Admin
                 </Link>
@@ -522,7 +517,7 @@ export default function KioskPage() {
                   setUnlockCredential("");
                   setUnlockModalOpen(true);
                 }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-white/15 bg-white/5 px-3 text-[13px] font-medium text-white/85 transition-colors duration-150 hover:border-white/30 hover:text-white cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-white px-3 text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:border-[var(--brand)] cursor-pointer"
               >
                 <Unlock size={14} strokeWidth={1.75} />
                 Admin Unlock
@@ -539,27 +534,27 @@ export default function KioskPage() {
             faceBox={faceBox}
             videoSize={videoSize}
             loading={booting}
-            darkSurround
+            className="max-w-[440px]"
           />
 
           {person ? (
-            <div className="mt-6 flex w-full max-w-[400px] items-center gap-3.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 text-[var(--ink)] animate-result">
+            <div className="mt-6 flex w-full max-w-[440px] items-center gap-4 rounded-[12px] border border-[var(--border)] bg-white p-4 text-[var(--ink)] shadow-[var(--shadow-xs)] animate-result">
               {person.thumbnail ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={person.thumbnail}
                   alt={person.name}
-                  className="h-12 w-12 shrink-0 rounded-full border border-[var(--border)] object-cover"
+                  className="h-14 w-14 shrink-0 rounded-full border border-[var(--border)] object-cover"
                 />
               ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] text-[15px] font-semibold text-[var(--ink)]">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] text-[18px] font-medium text-[var(--ink)]">
                   {person.name.slice(0, 1)}
                 </div>
               )}
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-[15px] font-semibold text-[var(--ink)]">
+                  <p className="truncate text-[18px] font-semibold text-[var(--ink)]">
                     {person.name}
                   </p>
                   <StatusBadge
@@ -585,7 +580,7 @@ export default function KioskPage() {
 
           {camError || modelError ? (
             <Button
-              className="mt-5 bg-white text-[var(--ink)] hover:bg-white/90"
+              className="mt-5"
               onClick={() => void start()}
             >
               <RefreshCw size={15} strokeWidth={1.75} />
@@ -594,15 +589,13 @@ export default function KioskPage() {
           ) : null}
         </main>
 
-        <footer className="border-t border-white/10 pt-4">
-          <p className="text-center text-[13px] text-white/65">
+        <footer className="border-t border-[var(--border)] py-4">
+          <p className="text-center text-[14px] text-[var(--muted)]">
             {requireLiveness
-              ? "Look straight at the camera and blink once to verify."
-              : "Look straight at the camera."}
+              ? "Look at the camera and blink once."
+              : "Look at the camera."}
           </p>
-          <div className="mt-3 flex justify-center">
-            <DeveloperCredits compact darkSurface />
-          </div>
+          <DeveloperCredits compact className="mt-4 flex flex-col items-center" />
         </footer>
       </div>
 
@@ -622,7 +615,7 @@ export default function KioskPage() {
             aria-hidden="true"
           />
 
-          <div className="relative w-full max-w-md rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--ink)] shadow-[var(--shadow-lg)] animate-result">
+          <div className="relative w-full max-w-md rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--ink)] shadow-[var(--shadow-lg)] animate-result sm:p-8">
             <button
               type="button"
               onClick={resetToIdle}
@@ -633,17 +626,18 @@ export default function KioskPage() {
               <X size={18} strokeWidth={1.75} />
             </button>
 
+            <p className="text-[15px] text-[var(--muted)]">Is this you?</p>
             <h2
               id="kiosk-confirm-title"
-              className="font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--ink)]"
+              className="mt-1 text-[26px] font-semibold text-[var(--ink)]"
             >
-              Are you sure?
+              {pendingConfirm.person.name}
             </h2>
-            <p className="mt-1 text-[15px] text-[var(--muted)]">
-              Confirm this is your profile to mark today&apos;s attendance.
+            <p className="mt-2 text-[15px] text-[var(--muted)]">
+              Confirm to record today&apos;s attendance.
             </p>
 
-            <div className="mt-5 flex items-center gap-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-4">
+            <div className="mt-6 flex items-center gap-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-4">
               {pendingConfirm.person.thumbnail ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -659,8 +653,8 @@ export default function KioskPage() {
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="truncate font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
-                    {pendingConfirm.person.name}
+                  <p className="truncate text-[15px] font-medium text-[var(--ink)] tabular-nums">
+                    {pendingConfirm.person.rollNumber}
                   </p>
                   <StatusBadge
                     status={pendingConfirm.attendanceStatus === "late" ? "late" : "present"}
@@ -668,13 +662,7 @@ export default function KioskPage() {
                     {pendingConfirm.attendanceStatus === "late" ? "Late" : "Present"}
                   </StatusBadge>
                 </div>
-                <p className="mt-0.5 text-[13px] text-[var(--muted)] tabular-nums">
-                  Roll No:{" "}
-                  <span className="font-medium text-[var(--ink)]">
-                    {pendingConfirm.person.rollNumber}
-                  </span>
-                </p>
-                <p className="text-[13px] text-[var(--muted)]">
+                <p className="mt-0.5 text-[13px] text-[var(--muted)]">
                   {[pendingConfirm.person.department, pendingConfirm.person.className]
                     .filter(Boolean)
                     .join(" / ")}
@@ -749,7 +737,7 @@ export default function KioskPage() {
 
             <h2
               id="unlock-title"
-              className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]"
+              className="text-[16px] font-semibold text-[var(--ink)]"
             >
               Unlock Admin Console
             </h2>

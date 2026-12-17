@@ -234,7 +234,7 @@ export default function ClassesManagementPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
         <div>
-          <h1 className="font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--ink)] sm:text-[36px]">
+          <h1 className="text-[22px] font-semibold leading-snug text-[var(--ink)]">
             Departments &amp; Classes
           </h1>
           <p className="mt-1 text-[15px] text-[var(--muted)]">
@@ -278,7 +278,7 @@ export default function ClassesManagementPage() {
               {/* Department Header */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)]">
+                  <h2 className="text-[20px] font-semibold text-[var(--ink)]">
                     {dept.name}
                   </h2>
                   <p className="text-[13px] text-[var(--muted)] tabular-nums">
@@ -341,7 +341,7 @@ export default function ClassesManagementPage() {
                           <p className="text-[13px] text-[var(--muted)]">
                             {dept.name} / {course.name}
                           </p>
-                          <h3 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+                          <h3 className="text-[16px] font-semibold text-[var(--ink)]">
                             {course.name}
                           </h3>
                         </div>
@@ -392,7 +392,7 @@ export default function ClassesManagementPage() {
                                 <div className="min-w-0">
                                   <Link
                                     href={`/admin/classes/${cls.id}`}
-                                    className="font-[family-name:var(--font-display)] text-[15px] font-semibold text-[var(--ink)] hover:text-[var(--brand)] hover:underline"
+                                    className="text-[15px] font-semibold text-[var(--ink)] hover:text-[var(--brand)] hover:underline"
                                   >
                                     {cls.name}
                                   </Link>
@@ -484,7 +484,7 @@ export default function ClassesManagementPage() {
               <X size={18} strokeWidth={1.75} />
             </button>
 
-            <h3 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+            <h3 className="text-[16px] font-semibold text-[var(--ink)]">
               {activeModal.type === "addDept" && "Add Department"}
               {activeModal.type === "editDept" && "Rename Department"}
               {activeModal.type === "addCourse" && "Add Course"}

@@ -153,7 +153,7 @@ export default function PeoplePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
         <div>
-          <h1 className="font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--ink)] sm:text-[36px]">
+          <h1 className="text-[22px] font-semibold leading-snug text-[var(--ink)]">
             People
           </h1>
           <p className="mt-1 text-[15px] text-[var(--muted)]">

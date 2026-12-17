@@ -1,11 +1,9 @@
 import { cn } from "@/lib/utils";
 
-/**
- * Official Kips College G-9 crest mark.
- */
+/** Official KIPS College wordmark from kipscolleges.com. `size` is the rendered height. */
 export function BrandMark({
   className,
-  size = 36,
+  size = 32,
 }: {
   className?: string;
   size?: number;
@@ -13,12 +11,12 @@ export function BrandMark({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/kips-logo.png"
-      alt="Kips College G-9 crest"
-      width={size}
-      height={size}
-      className={cn("shrink-0 rounded-[8px] object-cover", className)}
-      style={{ width: size, height: size }}
+      src="/kips-wordmark.svg"
+      alt="KIPS College"
+      width={240}
+      height={31}
+      className={cn("w-auto shrink-0", className)}
+      style={{ height: size, width: "auto" }}
     />
   );
 }

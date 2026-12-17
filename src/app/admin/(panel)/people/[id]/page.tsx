@@ -330,7 +330,7 @@ export default function EditPersonPage({
         >
           <ArrowLeft size={15} strokeWidth={1.75} /> Back to People
         </Link>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--ink)] sm:text-[36px]">
+        <h1 className="mt-2 text-[22px] font-semibold leading-snug text-[var(--ink)]">
           Edit Profile
         </h1>
         <p className="mt-1 text-[15px] text-[var(--muted)]">

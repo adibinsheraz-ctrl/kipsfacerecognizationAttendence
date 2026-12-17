@@ -187,7 +187,7 @@ export default function AdminDashboardPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
         <div>
-          <h1 className="font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--ink)] sm:text-[36px]">
+          <h1 className="text-[22px] font-semibold leading-snug text-[var(--ink)]">
             Overview
           </h1>
           <p className="mt-1 text-[15px] text-[var(--muted)]">
@@ -226,7 +226,7 @@ export default function AdminDashboardPage() {
             className={`py-3 sm:py-1 ${idx > 0 ? "sm:pl-6" : ""} ${idx < 3 ? "sm:pr-6" : ""}`}
           >
             <dt className="text-[13px] font-medium text-[var(--muted)]">{item.label}</dt>
-            <dd className="mt-1.5 font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)] tabular-nums sm:text-[36px] sm:leading-none">
+            <dd className="mt-1 text-[26px] font-semibold leading-none text-[var(--ink)] tabular-nums">
               {item.value}
             </dd>
             <dd className="mt-1.5 text-[13px] text-[var(--muted)]">{item.note}</dd>
@@ -237,7 +237,7 @@ export default function AdminDashboardPage() {
       <div className="grid gap-8 lg:grid-cols-5">
         <section className="lg:col-span-3">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+            <h2 className="text-[16px] font-semibold text-[var(--ink)]">
               7-Day Attendance
             </h2>
             <span className="text-[13px] text-[var(--muted)]">Marked per day</span>
@@ -263,17 +263,17 @@ export default function AdminDashboardPage() {
                   <Tooltip
                     contentStyle={{
                       borderRadius: 8,
-                      border: "1px solid #E1E6EB",
+                      border: "1px solid #E2E6EE",
                       background: "#FFFFFF",
-                      color: "#0F1B2D",
+                      color: "#121A2B",
                       fontSize: 13,
                     }}
                   />
                   <Area
                     type="monotone"
                     dataKey="count"
-                    stroke="#1B2A4A"
-                    fill="#1B2A4A"
+                    stroke="#16233d"
+                    fill="#16233d"
                     fillOpacity={0.08}
                     strokeWidth={2}
                     isAnimationActive={false}
@@ -286,7 +286,7 @@ export default function AdminDashboardPage() {
 
         <section className="lg:col-span-2">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+            <h2 className="text-[16px] font-semibold text-[var(--ink)]">
               Recent Scans
             </h2>
             <Link
@@ -338,7 +338,7 @@ export default function AdminDashboardPage() {
       {/* Attendance Shortage Watchlist (< 75% over 30 days) */}
       <section className="border-t border-[var(--border)] pt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+          <h2 className="text-[16px] font-semibold text-[var(--ink)]">
             Attendance Shortage Watchlist (Below 75%)
           </h2>
           <span className="text-[13px] text-[var(--muted)]">
@@ -415,7 +415,7 @@ export default function AdminDashboardPage() {
       {/* Sign-In Audit */}
       <section className="border-t border-[var(--border)] pt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+          <h2 className="text-[16px] font-semibold text-[var(--ink)]">
             Sign-In Activity
           </h2>
           <span className="text-[13px] text-[var(--muted)]">

@@ -216,7 +216,7 @@ export function PhotoCropModal({ open, imageSrc, onSave, onCancel }: Props) {
         <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
           <h2
             id="photo-editor-title"
-            className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]"
+            className="text-[16px] font-semibold text-[var(--ink)]"
           >
             Adjust Profile Photo
           </h2>

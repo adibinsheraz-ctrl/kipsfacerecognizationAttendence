@@ -24,7 +24,7 @@ export default function AdminPanelError({
 
   return (
     <Card className="mx-auto max-w-lg p-8 text-center">
-      <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+      <h2 className="text-[16px] font-semibold text-[var(--ink)]">
         Unable to load page
       </h2>
       <p className="mt-1.5 text-[15px] text-[var(--muted)]">

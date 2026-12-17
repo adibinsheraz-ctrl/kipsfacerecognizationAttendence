@@ -129,7 +129,7 @@ function TransferIntoClassDialog({
 
           <h2
             id="transfer-into-class-title"
-            className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]"
+            className="text-[16px] font-semibold text-[var(--ink)]"
           >
             Transfer Into {targetClass.name}
           </h2>

@@ -74,7 +74,7 @@ function ConfirmDeleteDialog({
 
         <h2
           id="delete-modal-title"
-          className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]"
+          className="text-[16px] font-semibold text-[var(--ink)]"
         >
           {title}
         </h2>

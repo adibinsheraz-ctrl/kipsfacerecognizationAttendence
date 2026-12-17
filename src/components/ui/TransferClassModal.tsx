@@ -172,7 +172,7 @@ function TransferClassDialog({
 
         <h2
           id="transfer-modal-title"
-          className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]"
+          className="text-[16px] font-semibold text-[var(--ink)]"
         >
           Transfer Student
         </h2>

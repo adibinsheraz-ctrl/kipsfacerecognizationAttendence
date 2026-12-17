@@ -84,11 +84,11 @@ export function Viewfinder({
         ) : null}
 
         {/* Thin corner alignment brackets */}
-        <div className="pointer-events-none absolute inset-[11%]">
-          <span className="absolute left-0 top-0 h-6 w-6 rounded-tl-[8px] border-l-2 border-t-2 border-white/70" />
-          <span className="absolute right-0 top-0 h-6 w-6 rounded-tr-[8px] border-r-2 border-t-2 border-white/70" />
-          <span className="absolute bottom-0 left-0 h-6 w-6 rounded-bl-[8px] border-b-2 border-l-2 border-white/70" />
-          <span className="absolute bottom-0 right-0 h-6 w-6 rounded-br-[8px] border-b-2 border-r-2 border-white/70" />
+        <div className="pointer-events-none absolute inset-[12%]">
+          <span className="absolute left-0 top-0 h-7 w-7 border-l border-t border-white/80" />
+          <span className="absolute right-0 top-0 h-7 w-7 border-r border-t border-white/80" />
+          <span className="absolute bottom-0 left-0 h-7 w-7 border-b border-l border-white/80" />
+          <span className="absolute bottom-0 right-0 h-7 w-7 border-b border-r border-white/80" />
         </div>
 
         {loading ? (
@@ -103,7 +103,7 @@ export function Viewfinder({
         <p
           aria-live="polite"
           className={cn(
-            "mt-3.5 text-center text-[15px] font-medium transition-colors duration-150",
+            "mt-4 text-center text-[17px] font-medium tracking-[-0.011em] transition-colors duration-150",
             status === "success"
               ? darkSurround
                 ? "text-[#58b98f]"

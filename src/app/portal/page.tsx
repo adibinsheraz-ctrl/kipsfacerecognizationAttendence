@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Search } from "lucide-react";
 import { format } from "date-fns";
-import { BrandMark } from "@/components/BrandMark";
+import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { Button, Card, Input, StatusBadge } from "@/components/ui/primitives";
 
 type PortalResult = {
@@ -62,31 +62,23 @@ export default function StudentPortalPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
-      <div className="mx-auto flex min-h-screen max-w-3xl flex-col px-6 py-8 sm:px-10">
-        <header className="flex items-center justify-between border-b border-[var(--border)] pb-5">
-          <Link href="/" className="flex items-center gap-3">
-            <BrandMark size={34} />
-            <span className="text-[15px] font-medium text-[var(--ink)]">
-              Student Attendance Check
-            </span>
-          </Link>
+    <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]">
+      <SiteHeader>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--brand)] hover:text-[var(--orange)]"
+        >
+          <ArrowLeft size={14} strokeWidth={1.75} />
+          Home
+        </Link>
+      </SiteHeader>
 
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-          >
-            <ArrowLeft size={14} strokeWidth={1.75} />
-            Home
-          </Link>
-        </header>
-
-        <main className="flex-1 py-12">
-          <h1 className="font-[family-name:var(--font-display)] text-[30px] font-semibold leading-tight text-[var(--ink)] sm:text-[36px]">
-            Check Your Attendance
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
+          <h1 className="text-[28px] font-semibold text-[var(--ink)]">
+            Check attendance
           </h1>
           <p className="mt-2 text-[15px] text-[var(--muted)]">
-            Enter your roll number to review your 30-day attendance rate and recent scans.
+            Enter a roll number to see the last 30 days.
           </p>
 
           <form onSubmit={onSearch} className="mt-6 flex flex-col gap-2.5 sm:flex-row">
@@ -120,7 +112,7 @@ export default function StudentPortalPage() {
               <Card className="p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-5">
                   <div>
-                    <h2 className="font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)]">
+                    <h2 className="text-[22px] font-semibold text-[var(--ink)]">
                       {result.student.name}
                     </h2>
                     <p className="mt-1 text-[13px] text-[var(--muted)] tabular-nums">
@@ -145,20 +137,20 @@ export default function StudentPortalPage() {
 
                 <dl className="mt-5 grid grid-cols-3 gap-4">
                   <div>
-                    <dt className="text-[13px] text-[var(--muted)]">30-Day Rate</dt>
-                    <dd className="mt-1 font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)] tabular-nums">
+                    <dt className="text-[13px] text-[var(--muted)]">Last 30 days</dt>
+                    <dd className="mt-1 text-[24px] font-semibold text-[var(--ink)] tabular-nums">
                       {result.summary.attendancePercentage}%
                     </dd>
                   </div>
                   <div>
                     <dt className="text-[13px] text-[var(--muted)]">Attended</dt>
-                    <dd className="mt-1 font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)] tabular-nums">
+                    <dd className="mt-1 text-[24px] font-semibold text-[var(--ink)] tabular-nums">
                       {result.summary.attendedDays}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[13px] text-[var(--muted)]">Class Sessions</dt>
-                    <dd className="mt-1 font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)] tabular-nums">
+                    <dt className="text-[13px] text-[var(--muted)]">Sessions</dt>
+                    <dd className="mt-1 text-[24px] font-semibold text-[var(--ink)] tabular-nums">
                       {result.summary.totalSessions}
                     </dd>
                   </div>
@@ -181,7 +173,7 @@ export default function StudentPortalPage() {
               </Card>
 
               <section>
-                <h3 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-[var(--ink)]">
+                <h3 className="text-[16px] font-semibold text-[var(--ink)]">
                   Recent Attendance
                 </h3>
                 <Card className="mt-3 overflow-hidden">
@@ -233,8 +225,8 @@ export default function StudentPortalPage() {
               </section>
             </div>
           ) : null}
-        </main>
-      </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -1,29 +1,26 @@
 import Link from "next/link";
-import { BrandMark } from "@/components/BrandMark";
-import { Button, Card } from "@/components/ui/primitives";
+import { Button } from "@/components/ui/primitives";
+import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-6 py-12 text-center">
-      <Card className="w-full max-w-md p-8">
-        <div className="mx-auto flex justify-center">
-          <BrandMark size={40} />
-        </div>
-        <h1 className="mt-5 font-[family-name:var(--font-display)] text-[24px] font-semibold text-[var(--ink)]">
-          Page Not Found
-        </h1>
+    <div className="flex min-h-screen flex-col bg-[var(--bg)]">
+      <SiteHeader />
+      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-16">
+        <h1 className="text-[28px] font-semibold text-[var(--ink)]">Page not found</h1>
         <p className="mt-2 text-[15px] text-[var(--muted)]">
-          The requested page does not exist or has been moved.
+          That address is not part of the attendance system.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+        <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/">
-            <Button>Go Home</Button>
+            <Button>Home</Button>
           </Link>
           <Link href="/admin">
-            <Button variant="secondary">Admin Console</Button>
+            <Button variant="secondary">Attendance office</Button>
           </Link>
         </div>
-      </Card>
+      </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -4,8 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
-import { Button, Card, Input, Label } from "@/components/ui/primitives";
-import { BrandMark } from "@/components/BrandMark";
+import { Button, Input, Label } from "@/components/ui/primitives";
+import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { analyticsIdentifyAdmin, analyticsEvent } from "@/lib/firebase";
 
 export default function AdminLoginPage() {
@@ -68,30 +68,25 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-[var(--bg)] px-4 py-10">
-      <div className="mx-auto w-full max-w-md">
+    <div className="flex min-h-screen flex-col bg-[var(--bg)]">
+      <SiteHeader>
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--muted)] transition-colors duration-150 hover:text-[var(--ink)]"
+          className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--brand)] hover:text-[var(--orange)]"
         >
           <ArrowLeft size={15} strokeWidth={1.75} />
-          Back to home
+          Home
         </Link>
+      </SiteHeader>
 
-        <Card className="mt-4 p-8">
-          <div className="flex items-center gap-3">
-            <BrandMark size={36} />
-            <div>
-              <h1 className="font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight text-[var(--ink)]">
-                Admin Sign In
-              </h1>
-              <p className="text-[13px] text-[var(--muted)]">
-                Kips College G-9 Attendance Office
-              </p>
-            </div>
-          </div>
+      <main className="flex flex-1 items-center px-4 py-12">
+        <div className="mx-auto w-full max-w-[400px] rounded-[12px] border border-[var(--border)] bg-white p-6 shadow-[var(--shadow-xs)] sm:p-8">
+          <h1 className="text-[24px] font-semibold text-[var(--ink)]">Staff sign in</h1>
+          <p className="mt-1.5 text-[14px] text-[var(--muted)]">
+            Attendance office. Use your staff username and password.
+          </p>
 
-          <form onSubmit={onSubmit} className="mt-7 space-y-4">
+          <form onSubmit={onSubmit} className="mt-8 space-y-4">
             <div>
               <Label htmlFor="email">Username or email</Label>
               <Input
@@ -153,15 +148,12 @@ export default function AdminLoginPage() {
               loading={loading}
               disabled={lockSeconds > 0}
             >
-              {lockSeconds > 0 ? `Locked (${lockSeconds}s)` : "Sign In"}
+              {lockSeconds > 0 ? `Locked (${lockSeconds}s)` : "Sign in"}
             </Button>
           </form>
-
-          <p className="mt-7 border-t border-[var(--border)] pt-4 text-center text-[13px] text-[var(--muted)]">
-            &copy; {new Date().getFullYear()} Kips College G-9. Authorized staff only.
-          </p>
-        </Card>
-      </div>
+        </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }

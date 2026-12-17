@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Hanken_Grotesk } from "next/font/google";
+import { Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import FirebaseAnalyticsProvider from "@/components/FirebaseAnalyticsProvider";
@@ -7,24 +7,17 @@ import FirebaseAnalyticsProvider from "@/components/FirebaseAnalyticsProvider";
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-VDGGQCSFQ0";
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["500", "600"],
-  display: "swap",
-});
-
-const hanken = Hanken_Grotesk({
-  variable: "--font-hanken",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f5f7f9",
+  themeColor: "#00447e",
 };
 
 export const metadata: Metadata = {
@@ -61,8 +54,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${hanken.variable} h-full`}>
+    <html lang="en" className={`${inter.variable} h-full`}>
       <body className="min-h-full antialiased">
+        <a href="#content" className="skip-link">
+          Skip to content
+        </a>
         <Script
           src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
           strategy="afterInteractive"
@@ -77,7 +73,9 @@ export default function RootLayout({
             });
           `}
         </Script>
-        <FirebaseAnalyticsProvider>{children}</FirebaseAnalyticsProvider>
+        <FirebaseAnalyticsProvider>
+          <div id="content">{children}</div>
+        </FirebaseAnalyticsProvider>
       </body>
     </html>
   );

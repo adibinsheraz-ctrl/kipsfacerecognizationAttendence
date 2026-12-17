@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Face recognition attendance kiosk and academic roster console for Kips College G-9.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f5f7f9",
-    theme_color: "#1b2a4a",
+    background_color: "#f5fcff",
+    theme_color: "#00447e",
     icons: [
       {
         src: "/kips-logo.png",

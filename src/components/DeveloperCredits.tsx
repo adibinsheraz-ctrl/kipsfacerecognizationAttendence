@@ -57,26 +57,29 @@ export function DeveloperCredits({
   compact?: boolean;
   darkSurface?: boolean;
 }) {
+  const muted = darkSurface ? "text-white/75" : "text-[var(--muted)]";
+  const strong = darkSurface ? "font-medium text-white" : "font-medium text-[var(--ink)]";
+  const iconClass = darkSurface
+    ? "inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-white/25 text-white transition-colors duration-150 hover:border-[var(--orange)] hover:text-[var(--orange)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+    : "inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-white text-[var(--muted)] transition-colors duration-150 hover:border-[var(--brand)] hover:text-[var(--brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]";
+
   return (
     <div className={className}>
-      {!compact ? (
+      {compact ? (
+        <p className={`text-[13px] ${muted}`}>
+          Developed by <span className={strong}>Adi Bin Sheraz</span>
+        </p>
+      ) : (
         <div className="space-y-1">
-          <p className={darkSurface ? "text-[13px] text-white/75" : "text-[13px] text-[var(--muted)]"}>
-            Developed by{" "}
-            <span className={darkSurface ? "font-medium text-white" : "font-medium text-[var(--ink)]"}>
-              Adi Bin Sheraz
-            </span>
+          <p className={`text-[13px] ${muted}`}>
+            Developed by <span className={strong}>Adi Bin Sheraz</span>
           </p>
-          <p className={darkSurface ? "text-[13px] text-white/60" : "text-[13px] text-[var(--muted)]"}>
-            &copy; {new Date().getFullYear()} Kips College G-9. All Rights Reserved. Protected under international copyright &amp; software protection laws.
+          <p className={`text-[13px] ${muted}`}>
+            &copy; {new Date().getFullYear()} KIPS College G-9
           </p>
         </div>
-      ) : (
-        <p className={darkSurface ? "text-center text-[13px] text-white/65" : "text-center text-[13px] text-[var(--muted)]"}>
-          &copy; {new Date().getFullYear()} Kips College G-9. All Rights Reserved.
-        </p>
       )}
-      <div className={`flex items-center gap-2 ${compact ? "mt-2.5 justify-center" : "mt-3"}`}>
+      <div className={`flex items-center gap-2 ${compact ? "mt-2" : "mt-3"}`}>
         {links.map(({ href, label, icon: Icon }) => (
           <a
             key={href}
@@ -85,11 +88,7 @@ export function DeveloperCredits({
             rel={href.startsWith("mailto:") ? undefined : "noreferrer"}
             aria-label={label}
             title={label}
-            className={
-              darkSurface
-                ? "inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-white/15 bg-white/5 text-white/75 transition-colors duration-150 hover:border-white/35 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                : "inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition-colors duration-150 hover:border-[var(--brand)] hover:text-[var(--brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
-            }
+            className={iconClass}
           >
             <Icon size={16} strokeWidth={1.75} />
           </a>
