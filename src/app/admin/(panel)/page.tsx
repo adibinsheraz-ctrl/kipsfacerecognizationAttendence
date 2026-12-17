@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { format } from "date-fns";
-import { Lock, RefreshCw, ScanFace, UserPlus } from "lucide-react";
+import { EyeOff, Lock, RefreshCw, ScanFace, UserPlus } from "lucide-react";
 import { Button, Card, Input, Label, Skeleton, StatusBadge } from "@/components/ui/primitives";
 
 type Stats = {
@@ -156,6 +156,13 @@ export default function AdminDashboardPage() {
     } finally {
       setLogsLoading(false);
     }
+  }
+
+  function hideSecurityLogs() {
+    setLogsUnlocked(false);
+    setSecurityLogs([]);
+    setLogsPassword("");
+    setLogsError(null);
   }
 
   if (error && !stats) {
@@ -449,9 +456,17 @@ export default function AdminDashboardPage() {
           <h2 className="text-[16px] font-semibold text-[var(--ink)]">
             Sign-In Activity
           </h2>
-          <span className="text-[13px] text-[var(--muted)]">
-            Recent administrator authentication events
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-[13px] text-[var(--muted)]">
+              Recent administrator authentication events
+            </span>
+            {logsUnlocked ? (
+              <Button variant="secondary" size="sm" onClick={hideSecurityLogs}>
+                <EyeOff size={14} strokeWidth={1.75} />
+                Hide
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         {!logsUnlocked ? (

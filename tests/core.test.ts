@@ -8,6 +8,11 @@ import {
   getCampusDayBounds,
   isPastCutoff,
 } from "../src/lib/timezone";
+import {
+  evaluateUnlockFailures,
+  UNLOCK_MAX_FAILURES,
+  UNLOCK_WINDOW_MS,
+} from "../src/lib/rate-limit";
 
 function makeVector(seed: number): number[] {
   return Array.from({ length: 128 }, (_, i) => (i === 0 ? seed : 0));
@@ -79,6 +84,29 @@ test("sanitize helpers strip XSS and neutralize CSV/Excel formula injection", ()
   assert.equal(sanitizeCsvCell('O"Connor'), `"O""Connor"`);
   assert.equal(sanitizeSheetText("@SUM(1,2)"), "'@SUM(1,2)");
   assert.equal(sanitizeSheetText("Normal Name"), "Normal Name");
+});
+
+test("evaluateUnlockFailures locks after repeated failures and unlocks after the window", () => {
+  const now = 1_000_000_000;
+  assert.deepEqual(evaluateUnlockFailures([], now), {
+    locked: false,
+    remainingSeconds: 0,
+    remainingAttempts: UNLOCK_MAX_FAILURES,
+  });
+
+  // Two old failures outside the window are ignored
+  const old = now - UNLOCK_WINDOW_MS - 1000;
+  assert.equal(evaluateUnlockFailures([old, old], now).remainingAttempts, UNLOCK_MAX_FAILURES);
+
+  // Five recent failures cause a lock
+  const failures = Array.from({ length: UNLOCK_MAX_FAILURES }, (_, i) => now - 1000 + i * 100);
+  const locked = evaluateUnlockFailures(failures, now);
+  assert.equal(locked.locked, true);
+  assert.ok(locked.remainingSeconds > 0);
+
+  // After the window passes, the lock is gone
+  const later = now + UNLOCK_WINDOW_MS + 1;
+  assert.equal(evaluateUnlockFailures(failures, later).locked, false);
 });
 
 test("campus timezone helpers handle midnight PKT vs UTC accurately", () => {
