@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Area,
@@ -12,8 +12,8 @@ import {
   YAxis,
 } from "recharts";
 import { format } from "date-fns";
-import { RefreshCw, ScanFace, UserPlus } from "lucide-react";
-import { Button, Card, Skeleton, StatusBadge } from "@/components/ui/primitives";
+import { Lock, RefreshCw, ScanFace, UserPlus } from "lucide-react";
+import { Button, Card, Input, Label, Skeleton, StatusBadge } from "@/components/ui/primitives";
 
 type Stats = {
   overview: {
@@ -66,6 +66,10 @@ export default function AdminDashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [securityLogs, setSecurityLogs] = useState<SecurityLogItem[]>([]);
   const [failedLogins24h, setFailedLogins24h] = useState(0);
+  const [logsUnlocked, setLogsUnlocked] = useState(false);
+  const [logsPassword, setLogsPassword] = useState("");
+  const [logsLoading, setLogsLoading] = useState(false);
+  const [logsError, setLogsError] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
@@ -85,7 +89,6 @@ export default function AdminDashboardPage() {
 
       if (secRes.ok) {
         const secData = await secRes.json();
-        setSecurityLogs(secData.logs || []);
         setFailedLogins24h(secData.failedCount24h || 0);
       }
     } catch (err) {
@@ -116,7 +119,6 @@ export default function AdminDashboardPage() {
         if (secRes.ok) {
           const secData = await secRes.json();
           if (!cancelled) {
-            setSecurityLogs(secData.logs || []);
             setFailedLogins24h(secData.failedCount24h || 0);
           }
         }
@@ -129,6 +131,32 @@ export default function AdminDashboardPage() {
       cancelled = true;
     };
   }, []);
+
+  async function unlockSecurityLogs(e: FormEvent) {
+    e.preventDefault();
+    setLogsError(null);
+    setLogsLoading(true);
+    try {
+      const res = await fetch("/api/security/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: logsPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLogsError(data.error || "Could not unlock sign-in activity.");
+        return;
+      }
+      setSecurityLogs(data.logs || []);
+      setFailedLogins24h(data.failedCount24h || 0);
+      setLogsUnlocked(true);
+      setLogsPassword("");
+    } catch {
+      setLogsError("Could not reach the server.");
+    } finally {
+      setLogsLoading(false);
+    }
+  }
 
   if (error && !stats) {
     return (
@@ -303,8 +331,11 @@ export default function AdminDashboardPage() {
                 No scans recorded today.
               </p>
             ) : (
-              stats.recentScans.map((scan) => (
-                <div key={scan.id} className="flex items-center gap-3 px-4 py-3">
+              stats.recentScans.map((scan, idx) => (
+                <div
+                  key={scan.id}
+                  className={`${idx >= 3 ? "hidden sm:flex" : "flex"} items-center gap-3 px-4 py-3`}
+                >
                   {scan.person.thumbnail ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -335,8 +366,8 @@ export default function AdminDashboardPage() {
         </section>
       </div>
 
-      {/* Attendance Shortage Watchlist (< 75% over 30 days) */}
-      <section className="border-t border-[var(--border)] pt-6">
+      {/* Attendance Shortage Watchlist (< 75% over 30 days) — desktop and tablet only */}
+      <section className="hidden border-t border-[var(--border)] pt-6 md:block">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[16px] font-semibold text-[var(--ink)]">
             Attendance Shortage Watchlist (Below 75%)
@@ -423,7 +454,42 @@ export default function AdminDashboardPage() {
           </span>
         </div>
 
-        {securityLogs.length === 0 ? (
+        {!logsUnlocked ? (
+          <Card className="mt-3 p-5">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--brand-soft)] text-[var(--brand)]">
+                <Lock size={16} strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[15px] font-medium text-[var(--ink)]">
+                  Password required
+                </p>
+                <p className="mt-0.5 text-[13px] text-[var(--muted)]">
+                  Enter your admin password to view sign-in activity.
+                </p>
+              </div>
+            </div>
+            <form onSubmit={unlockSecurityLogs} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="min-w-0 flex-1">
+                <Label htmlFor="logsPassword">Admin password</Label>
+                <Input
+                  id="logsPassword"
+                  type="password"
+                  autoComplete="current-password"
+                  value={logsPassword}
+                  onChange={(e) => setLogsPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <Button type="submit" size="md" loading={logsLoading} className="sm:shrink-0">
+                View activity
+              </Button>
+            </form>
+            {logsError ? (
+              <p className="mt-2 text-[13px] text-[var(--absent)]">{logsError}</p>
+            ) : null}
+          </Card>
+        ) : securityLogs.length === 0 ? (
           <p className="mt-3 text-[15px] text-[var(--muted)]">
             No authentication events recorded yet.
           </p>
