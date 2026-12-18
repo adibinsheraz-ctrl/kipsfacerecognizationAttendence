@@ -47,9 +47,6 @@ export default function HomePage() {
             <p className="mt-1 text-[28px] font-semibold leading-none text-[var(--ink)] tabular-nums">
               <CampusClock />
             </p>
-            <p className="mt-2 text-[13px] text-[var(--muted)]">
-              Face scan · Kiosk ready
-            </p>
           </div>
         </div>
       </main>

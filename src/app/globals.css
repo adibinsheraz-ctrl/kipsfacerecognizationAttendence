@@ -169,23 +169,23 @@ body {
 
 @keyframes scan-sweep {
   0% {
-    top: 10%;
+    top: 3%;
     opacity: 0;
   }
-  10% {
+  6% {
     opacity: 1;
   }
-  90% {
+  94% {
     opacity: 1;
   }
   100% {
-    top: 90%;
+    top: 97%;
     opacity: 0;
   }
 }
 
 .scan-line {
-  animation: scan-sweep 3.8s ease-in-out infinite;
+  animation: scan-sweep 2.4s linear infinite;
 }
 
 .animate-fade-in {
