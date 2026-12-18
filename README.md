@@ -1,11 +1,10 @@
 # Kips College G-9 Face Recognition Attendance
 
-Face recognition attendance kiosk, student lookup portal, and academic operations console for **Kips College G-9**. Admins organize departments, courses, and classes and enroll people with multi-angle facial captures. The kiosk verifies real presence via strict blink liveness, confirms identity with an **"Are you sure?"** check, enforces campus late-cutoff rules, and encrypts 128-D descriptors at rest with AES-256-GCM.
+Face recognition attendance kiosk and academic operations console for **Kips College G-9**. Admins organize departments, courses, and classes and enroll people with multi-angle facial captures. The kiosk verifies real presence via strict blink liveness, confirms identity with an **"Are you sure?"** check, enforces campus late-cutoff rules, and encrypts 128-D descriptors at rest with AES-256-GCM.
 
 ## Key Features
 
 - **Attendance Kiosk (`/kiosk`)**: Live camera face recognition with strict blink-based anti-spoofing, multi-face rejection, two-step **"Are you sure?"** student confirmation popup, audio cues, and **Kiosk Lock** mode (blocks `/admin` access until unlocked via Kiosk PIN or admin password).
-- **Student Self-Check Portal (`/portal`)**: Public roll-number lookup showing 30-day attendance rate, academic standing, and recent scan history.
 - **Admin Operations (`/admin`)**:
   - **Overview**: Attendance summary, 7-day trend chart, recent scans, **<75% Shortage Watchlist**, and sign-in audit log.
   - **Departments & Classes**: Full Department → Course → Class hierarchy, student transfers, printable class register (`Print Register`), and Excel/CSV class reports.
@@ -77,7 +76,6 @@ npx tsc --noEmit
 - `GET /api/attendance`, `POST /api/attendance/roll-call`, `GET /api/attendance/export` — attendance records and reports
 - `GET /api/attendance/report?scope=college|department|class&timeframe=weekly|monthly|yearly|all` — scoped attendance report (add `departmentId` or `classId`)
 - `GET /api/attendance/report/export?scope=...&format=xlsx|csv` — scoped Excel/CSV report download
-- `GET /api/portal/lookup` — public roll-number lookup
 - `GET/POST/PATCH/DELETE /api/people`, `/api/academics/...` — people and class hierarchy
 - `GET /api/stats` — dashboard overview data
 - `GET /api/security/logs` — failed sign-in count only; `POST /api/security/logs` with `{ password }` — unlock and read sign-in activity

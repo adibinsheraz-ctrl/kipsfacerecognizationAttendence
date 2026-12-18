@@ -28,12 +28,12 @@ export const metadata: Metadata = {
     template: "%s | Kips College G-9",
   },
   description:
-    "Face recognition attendance kiosk and academic roster portal for Kips College G-9.",
+    "Face recognition attendance kiosk and admin console for Kips College G-9.",
   openGraph: {
     type: "website",
     title: "Kips College G-9 — Attendance System",
     description:
-      "Face recognition attendance kiosk and academic roster portal for Kips College G-9.",
+      "Face recognition attendance kiosk and admin console for Kips College G-9.",
     siteName: "Kips College G-9 Attendance",
   },
   twitter: {

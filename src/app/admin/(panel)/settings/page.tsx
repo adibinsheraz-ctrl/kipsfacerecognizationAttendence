@@ -360,7 +360,7 @@ export default function SettingsPage() {
           Change Admin Password
         </h2>
         <p className="mt-1 text-[13px] text-[var(--muted)]">
-          Update the administrator sign-in password for this portal.
+          Update the administrator sign-in password for this admin panel.
         </p>
 
         <form onSubmit={onPasswordSubmit} className="mt-4 space-y-4">
