@@ -7,6 +7,7 @@ import {
   DEFAULT_CAMPUS_TIMEZONE,
   formatCampusDateKey,
   getCampusDayBounds,
+  isCampusOpenDay,
 } from "@/lib/timezone";
 
 const updateSchema = z.object({
@@ -86,6 +87,7 @@ export async function GET(req: Request, ctx: Ctx) {
 
   for (const log of logs) {
     const dayKey = formatCampusDateKey(new Date(log.markedAt), timezone);
+    if (!isCampusOpenDay(dayKey)) continue;
     classSessionDates.add(dayKey);
     if (log.status === "present" || log.status === "late") {
       studentDaysMap.get(log.personId)?.add(dayKey);

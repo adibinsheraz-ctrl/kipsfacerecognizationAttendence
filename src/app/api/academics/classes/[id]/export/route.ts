@@ -8,6 +8,7 @@ import {
   DEFAULT_CAMPUS_TIMEZONE,
   formatCampusDateKey,
   getCampusDayBounds,
+  isCampusOpenDay,
 } from "@/lib/timezone";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -80,19 +81,22 @@ export async function GET(req: Request, ctx: Ctx) {
     orderBy: { markedAt: "desc" },
   });
 
-  // Calculate distinct session dates in campus timezone
+  // Calculate distinct session dates in campus timezone (skip closed days)
   const sessionDates = new Set<string>();
-  logs.forEach((l) => sessionDates.add(formatCampusDateKey(new Date(l.markedAt), timezone)));
+  logs.forEach((l) => {
+    const dayKey = formatCampusDateKey(new Date(l.markedAt), timezone);
+    if (isCampusOpenDay(dayKey)) sessionDates.add(dayKey);
+  });
   const totalSessions = sessionDates.size;
 
-  // Calculate per-student attended session counts (present + late)
+  // Calculate per-student attended session counts (present + late) on open days
   const studentAttendedDays = new Map<string, Set<string>>();
   studentIds.forEach((sid) => studentAttendedDays.set(sid, new Set()));
   logs.forEach((l) => {
+    const dayKey = formatCampusDateKey(new Date(l.markedAt), timezone);
+    if (!isCampusOpenDay(dayKey)) return;
     if (l.status === "present" || l.status === "late") {
-      studentAttendedDays
-        .get(l.personId)
-        ?.add(formatCampusDateKey(new Date(l.markedAt), timezone));
+      studentAttendedDays.get(l.personId)?.add(dayKey);
     }
   });
 

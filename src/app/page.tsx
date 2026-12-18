@@ -38,7 +38,7 @@ export default function HomePage() {
             <span className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)]">
               <ScanFace size={36} strokeWidth={1.5} />
             </span>
-            <span className="scan-sweep pointer-events-none absolute inset-x-5 top-0 h-full">
+            <span className="scan-sweep pointer-events-none absolute inset-x-4 top-4 bottom-4">
               <span className="block h-[2px] w-full rounded-full bg-[var(--orange)] shadow-[0_0_12px_rgba(250,105,16,0.55)]" />
             </span>
           </div>

@@ -73,6 +73,19 @@ export function formatCampusTime(
   return `${String(hour12).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}:${String(p.second).padStart(2, "0")} ${ampm}`;
 }
 
+/**
+ * Campus is open every day except Sunday and the 1st Saturday of each month.
+ * `dateKey` must be a campus-local YYYY-MM-DD string.
+ */
+export function isCampusOpenDay(dateKey: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return true;
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const weekday = new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay();
+  if (weekday === 0) return false;
+  if (weekday === 6 && d <= 7) return false;
+  return true;
+}
+
 /** Returns exact UTC Date bounds [start, end] for the calendar day of `date` in `timeZone`. */
 export function getCampusDayBounds(
   date: Date = new Date(),

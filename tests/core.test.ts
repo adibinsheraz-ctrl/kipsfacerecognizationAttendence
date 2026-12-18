@@ -6,6 +6,7 @@ import { sanitizeCsvCell, sanitizeSheetText, sanitizeText } from "../src/lib/san
 import {
   formatCampusDateKey,
   getCampusDayBounds,
+  isCampusOpenDay,
   isPastCutoff,
 } from "../src/lib/timezone";
 import {
@@ -137,4 +138,13 @@ test("campus timezone helpers handle midnight PKT vs UTC accurately", () => {
   assert.equal(isPastCutoff(new Date("2026-12-17T03:29:00.000Z"), "08:30", "Asia/Karachi"), false);
   assert.equal(isPastCutoff(new Date("2026-12-17T03:30:00.000Z"), "08:30", "Asia/Karachi"), false);
   assert.equal(isPastCutoff(new Date("2026-12-17T03:31:00.000Z"), "08:30", "Asia/Karachi"), true);
+});
+
+test("campus is closed on Sundays and the 1st Saturday of each month", () => {
+  assert.equal(isCampusOpenDay("2026-12-18"), true); // Friday
+  assert.equal(isCampusOpenDay("2026-12-20"), false); // Sunday
+  assert.equal(isCampusOpenDay("2026-12-05"), false); // 1st Saturday
+  assert.equal(isCampusOpenDay("2026-12-19"), true); // 3rd Saturday
+  assert.equal(isCampusOpenDay("2027-05-01"), false); // 1st Saturday
+  assert.equal(isCampusOpenDay("2026-12-07"), true); // Monday
 });

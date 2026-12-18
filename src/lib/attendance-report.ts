@@ -6,6 +6,7 @@ import {
   formatCampusDateKey,
   formatCampusTime,
   getCampusDayBounds,
+  isCampusOpenDay,
 } from "@/lib/timezone";
 
 export type ReportScope = "college" | "department" | "class";
@@ -276,6 +277,7 @@ export async function buildAttendanceReport(params: {
 
   for (const log of logs) {
     const dayKey = formatCampusDateKey(new Date(log.markedAt), timezone);
+    if (!isCampusOpenDay(dayKey)) continue;
     sessionDates.add(dayKey);
     if (log.status === "present" || log.status === "late") {
       attendedDaysByPerson.get(log.personId)?.add(dayKey);

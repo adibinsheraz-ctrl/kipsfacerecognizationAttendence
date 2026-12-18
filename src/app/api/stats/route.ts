@@ -6,6 +6,7 @@ import {
   DEFAULT_CAMPUS_TIMEZONE,
   formatCampusDateKey,
   getCampusDayBounds,
+  isCampusOpenDay,
 } from "@/lib/timezone";
 
 export async function GET() {
@@ -118,6 +119,7 @@ export async function GET() {
 
   for (const log of watchlistLogs) {
     const dayKey = formatCampusDateKey(log.markedAt, timezone);
+    if (!isCampusOpenDay(dayKey)) continue;
     sessionDates.add(dayKey);
     if (log.status === "present" || log.status === "late") {
       attendedDaysByPerson.get(log.personId)?.add(dayKey);
