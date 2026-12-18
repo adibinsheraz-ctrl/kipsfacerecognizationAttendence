@@ -169,7 +169,7 @@ body {
 
 @keyframes scan-sweep {
   0% {
-    top: 3%;
+    transform: translateY(0);
     opacity: 0;
   }
   6% {
@@ -179,13 +179,14 @@ body {
     opacity: 1;
   }
   100% {
-    top: 97%;
+    transform: translateY(100%);
     opacity: 0;
   }
 }
 
-.scan-line {
+.scan-sweep {
   animation: scan-sweep 2.4s linear infinite;
+  will-change: transform, opacity;
 }
 
 .animate-fade-in {
@@ -198,13 +199,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
-  .animate-result,
-  .scan-line {
+  .animate-result {
     animation: none !important;
-  }
-  .scan-line {
-    top: 50%;
-    opacity: 0.7;
   }
   *,
   *::before,
